@@ -119,6 +119,19 @@
             padding-left: 2rem;
             padding-right: 2rem;
         }
+        .sticky-search-pos {
+            position: sticky;
+            top: 0;
+            background-color: #f8f9fa;
+            z-index: 100;
+            padding: 1rem 0;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .pos-items-container {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
     </style>
 </head>
 <body>
@@ -246,7 +259,20 @@
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-md-7"><div class="row g-3" id="pos-items"></div></div>
+                    <div class="col-md-7">
+                        <div class="sticky-search-pos">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control" id="pos-search" placeholder="ابحث عن المنتجات..." autocomplete="off">
+                                <button class="btn btn-outline-secondary" type="button" id="clear-pos-search">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="pos-items-container">
+                            <div class="row g-3" id="pos-items"></div>
+                        </div>
+                    </div>
                     <div class="col-md-5">
                         <div class="card">
                             <div class="card-header"><h4>الفاتورة</h4></div>
@@ -378,6 +404,87 @@
     <div class="modal fade" id="manageSupplierDebtModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="manageSupplierDebtTitle">إدارة دين المورد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row"><div class="col-md-5"><h5 class="mb-3">إضافة حركة جديدة</h5><form id="manageSupplierDebtForm"><input type="hidden" id="manageSupplierId"><div class="mb-3"><label for="supplierTransactionAmount" class="form-label">المبلغ</label><input type="number" step="0.01" class="form-control" id="supplierTransactionAmount" required></div><div class="mb-3"><label class="form-label">نوع الحركة</label><div class="form-check"><input class="form-check-input" type="radio" name="supplierTransactionType" id="typePurchase" value="purchase" checked><label class="form-check-label" for="typePurchase">إضافة دين (شراء)</label></div><div class="form-check"><input class="form-check-input" type="radio" name="supplierTransactionType" id="typePayment" value="payment"><label class="form-check-label" for="typePayment">تسديد دفعة</label></div></div><button type="submit" class="btn btn-primary">تنفيذ</button></form></div><div class="col-md-7"><h5>سجل الحركات</h5><table class="table"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody id="supplierTransactionsTable"></tbody></table></div></div></div></div></div></div>
     <div class="modal fade" id="addExpenseModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">إضافة مصروف جديد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="addExpenseForm"><div class="mb-3"><label for="expenseDate" class="form-label">التاريخ</label><input type="date" class="form-control" id="expenseDate" required></div><div class="mb-3"><label for="expenseType" class="form-label">نوع المصروف</label><select id="expenseType" class="form-select" required><option value="كهرباء">كهرباء</option><option value="ماء">ماء</option><option value="صيانة">صيانة</option><option value="إيجار">إيجار</option><option value="رواتب">رواتب</option><option value="أخرى">أخرى</option></select></div><div class="mb-3"><label for="expenseAmount" class="form-label">المبلغ</label><input type="number" step="0.01" class="form-control" id="expenseAmount" required></div><div class="mb-3"><label for="expenseNotes" class="form-label">ملاحظات</label><textarea id="expenseNotes" class="form-control"></textarea></div><button type="submit" class="btn btn-primary">حفظ</button></form></div></div></div></div>
     <div class="modal fade" id="invoiceDetailsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">تفاصيل الفاتورة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="invoiceDetailsBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button></div></div></div></div>
+    
+    <!-- Edit Invoice Modal -->
+    <div class="modal fade" id="editInvoiceModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">تعديل الفاتورة</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editInvoiceForm">
+                        <input type="hidden" id="editInvoiceId">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="editInvoiceDate" class="form-label">التاريخ</label>
+                                <input type="date" class="form-control" id="editInvoiceDate" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="editInvoiceCustomer" class="form-label">الزبون</label>
+                                <select id="editInvoiceCustomer" class="form-select" required>
+                                    <option value="cash_customer">زبون نقدي</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="editInvoicePayment" class="form-label">طريقة الدفع</label>
+                                <select id="editInvoicePayment" class="form-select" required>
+                                    <option value="cash">نقدي</option>
+                                    <option value="debt">دين</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="editInvoiceSaleType" class="form-label">نوع البيع</label>
+                                <select id="editInvoiceSaleType" class="form-select" required>
+                                    <option value="retail">مفرق</option>
+                                    <option value="wholesale">جملة</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="editInvoiceDiscount" class="form-label">خصم الفاتورة</label>
+                                <input type="number" step="0.01" class="form-control" id="editInvoiceDiscount" value="0">
+                            </div>
+                        </div>
+                        
+                        <h6>أصناف الفاتورة:</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>المنتج</th>
+                                        <th>الملاحظات</th>
+                                        <th>الكمية (كغ)</th>
+                                        <th>السعر/كغ</th>
+                                        <th>الإجمالي</th>
+                                        <th>إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="editInvoiceItemsTable">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-8">
+                                <button type="button" class="btn btn-info" id="addItemToEditInvoice">إضافة صنف جديد</button>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <h5>الإجمالي: <span id="editInvoiceTotal">0.00</span></h5>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-primary" id="saveEditInvoice">حفظ التعديلات</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <div class="modal fade" id="customerDetailsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="customerDetailsTitle">إدارة دين الزبون</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row"><div class="col-md-5"><h5 class="mb-3">إضافة حركة جديدة</h5><form id="manageCustomerDebtForm"><input type="hidden" id="manageCustomerId"><div class="mb-3"><label for="customerTransactionAmount" class="form-label">المبلغ</label><input type="number" step="0.01" class="form-control" id="customerTransactionAmount" required></div><div class="mb-3"><label class="form-label">نوع الحركة</label><div class="form-check"><input class="form-check-input" type="radio" name="customerTransactionType" id="typeSale" value="sale" checked><label class="form-check-label" for="typeSale">إضافة دين (فاتورة يدوية)</label></div><div class="form-check"><input class="form-check-input" type="radio" name="customerTransactionType" id="typeCustPayment" value="payment"><label class="form-check-label" for="typeCustPayment">تسديد دفعة</label></div></div><button type="submit" class="btn btn-primary">تنفيذ</button></form></div><div class="col-md-7"><h5>سجل الحركات</h5><table class="table"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody id="customerTransactionsTable"></tbody></table></div></div></div></div></div></div>
     
     <!-- Custom Export Confirmation Modal -->
@@ -623,7 +730,7 @@
              });
         };
         
-        const renderProducts = () => {
+        const renderProducts = (searchTerm = '') => {
             const table = document.getElementById('productsTable');
             const pos = document.getElementById('pos-items');
             table.innerHTML = '';
@@ -631,7 +738,14 @@
 
             const currentSaleType = document.querySelector('input[name="saleType"]:checked').value;
 
-            state.products.forEach(p => {
+            // Filter products based on search term
+            const filteredProducts = state.products.filter(p => {
+                if (!searchTerm) return true;
+                const productNameWithNotes = `${p.name}${p.notes ? ' (' + p.notes + ')' : ''}`;
+                return productNameWithNotes.toLowerCase().includes(searchTerm.toLowerCase());
+            });
+
+            filteredProducts.forEach(p => {
                 const profitRetail = p.retailPrice - p.cost;
                 const profitWholesale = p.wholesalePrice - p.cost; // Calculate wholesale profit
                 
@@ -659,6 +773,11 @@
                     pos.innerHTML += `<div class="col-md-6 col-lg-4"><div class="card text-center pos-product-card" data-id="${p.id}"><div class="card-body"><h5 class="card-title">${productNameWithNotes}</h5><p class="card-text">${displayPriceText}</p></div></div></div>`;
                 }
             });
+
+            // Show "no results" message if search yields no results
+            if (searchTerm && filteredProducts.length === 0) {
+                pos.innerHTML = '<div class="col-12"><div class="alert alert-info text-center">لا توجد منتجات تطابق البحث</div></div>';
+            }
         };
 
         const renderCustomers = () => {
@@ -718,6 +837,8 @@
                     <td><span class="badge bg-${badgeColor}">${status}</span></td>
                     <td>
                         <button class="btn btn-sm btn-primary view-invoice-btn" data-id="${s.id}"><i class="bi bi-eye-fill"></i></button>
+                        <button class="btn btn-sm btn-warning edit-invoice-btn" data-id="${s.id}"><i class="bi bi-pencil-fill"></i> تعديل</button>
+                        <button class="btn btn-sm btn-danger delete-invoice-btn" data-id="${s.id}"><i class="bi bi-trash-fill"></i> حذف</button>
                         <button class="btn btn-sm btn-success export-single-invoice-btn" data-id="${s.id}"><i class="bi bi-file-earmark-excel-fill"></i> تصدير</button>
                     </td></tr>`;
             });
@@ -789,6 +910,89 @@
                 materialList.innerHTML += `<option value="${m.name}">`;
                 materialListFilter.innerHTML += `<option value="${m.name}">`;
             });
+        };
+
+        // Edit Invoice Helper Functions
+        const renderEditInvoiceItems = (items) => {
+            const tbody = document.getElementById('editInvoiceItemsTable');
+            tbody.innerHTML = '';
+            
+            items.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <select class="form-select edit-item-product" data-index="${index}">
+                            <option value="">اختر المنتج</option>
+                            ${state.products.map(p => `<option value="${p.name}" ${p.name === item.name ? 'selected' : ''}>${p.name}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" class="form-control edit-item-notes" data-index="${index}" value="${item.notes || ''}" placeholder="ملاحظات">
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" class="form-control edit-item-quantity" data-index="${index}" value="${item.quantity}" min="0.01">
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" class="form-control edit-item-price" data-index="${index}" value="${item.selectedPrice}" min="0.01">
+                    </td>
+                    <td class="item-total">${formatCurrency(item.quantity * item.selectedPrice)}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-danger remove-edit-item" data-index="${index}">
+                            <i class="bi bi-trash-fill"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        };
+
+        const updateEditInvoiceTotal = () => {
+            const tbody = document.getElementById('editInvoiceItemsTable');
+            const rows = tbody.querySelectorAll('tr');
+            let subtotal = 0;
+            
+            rows.forEach(row => {
+                const quantity = parseFloat(row.querySelector('.edit-item-quantity').value) || 0;
+                const price = parseFloat(row.querySelector('.edit-item-price').value) || 0;
+                const itemTotal = quantity * price;
+                row.querySelector('.item-total').textContent = formatCurrency(itemTotal);
+                subtotal += itemTotal;
+            });
+            
+            const discount = parseFloat(document.getElementById('editInvoiceDiscount').value) || 0;
+            const total = subtotal - discount;
+            document.getElementById('editInvoiceTotal').textContent = formatCurrency(total);
+        };
+
+        const addNewItemToEditInvoice = () => {
+            const tbody = document.getElementById('editInvoiceItemsTable');
+            const index = tbody.children.length;
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>
+                    <select class="form-select edit-item-product" data-index="${index}">
+                        <option value="">اختر المنتج</option>
+                        ${state.products.map(p => `<option value="${p.name}">${p.name}</option>`).join('')}
+                    </select>
+                </td>
+                <td>
+                    <input type="text" class="form-control edit-item-notes" data-index="${index}" placeholder="ملاحظات">
+                </td>
+                <td>
+                    <input type="number" step="0.01" class="form-control edit-item-quantity" data-index="${index}" value="1" min="0.01">
+                </td>
+                <td>
+                    <input type="number" step="0.01" class="form-control edit-item-price" data-index="${index}" value="0" min="0.01">
+                </td>
+                <td class="item-total">${formatCurrency(0)}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-danger remove-edit-item" data-index="${index}">
+                        <i class="bi bi-trash-fill"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
+            updateEditInvoiceTotal();
         };
 
         // --- DATA MANIPULATION & LISTENERS ---
@@ -1103,8 +1307,81 @@
                         <td>${remainingQty > 0 ? `<button class="btn btn-sm btn-warning return-item-btn" data-sale-id="${sale.id}" data-item-id="${item.id}">إرجاع</button>` : `<span class="badge bg-secondary">تم الإرجاع</span>`}</td></tr>`;
                 }).join('');
                 modalBody.innerHTML = `<p><strong>الزبون:</strong> ${sale.customerName}</p><p><strong>تاريخ:</strong> ${sale.date}</p><p><strong>الإجمالي:</strong> ${formatCurrency(sale.total - totalReturned)}</p>
-                    <table class="table"><thead><tr><th>الصنف</th><th>الكمية</th><th>مرتجع</th><th>المتبقي</th><th>السعر</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${itemsHtml}</tbody></table>`;
+                    <table class="table"><thead><tr><th>الصنف</th><th>الكمية</th><th>مرتجع</th><th>السعر</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${itemsHtml}</tbody></table>`;
                 new bootstrap.Modal('#invoiceDetailsModal').show();
+            }
+            if(btn.classList.contains('edit-invoice-btn')) {
+                const sale = state.sales.find(s => s.id === id);
+                if (!sale) return;
+                
+                // Populate edit form
+                document.getElementById('editInvoiceId').value = sale.id;
+                document.getElementById('editInvoiceDate').value = sale.date;
+                document.getElementById('editInvoiceCustomer').value = sale.customerId || 'cash_customer';
+                document.getElementById('editInvoicePayment').value = sale.paymentType;
+                document.getElementById('editInvoiceSaleType').value = sale.saleType || 'retail';
+                document.getElementById('editInvoiceDiscount').value = sale.discount || 0;
+                
+                // Populate customer dropdown
+                const customerSelect = document.getElementById('editInvoiceCustomer');
+                customerSelect.innerHTML = '<option value="cash_customer">زبون نقدي</option>';
+                state.customers.forEach(c => {
+                    customerSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+                });
+                customerSelect.value = sale.customerId || 'cash_customer';
+                
+                // Populate items table
+                renderEditInvoiceItems(sale.items);
+                updateEditInvoiceTotal();
+                
+                new bootstrap.Modal('#editInvoiceModal').show();
+            }
+            if(btn.classList.contains('delete-invoice-btn')) {
+                showConfirm('هل أنت متأكد من حذف هذه الفاتورة؟ سيتم تحديث المخزون والتقارير تلقائياً.', async (result) => {
+                    if (result) {
+                        const sale = state.sales.find(s => s.id === id);
+                        if (!sale) return;
+                        
+                        // Return stock for all items in the invoice
+                        sale.items.forEach(item => {
+                            const product = state.products.find(p => p.name === item.name);
+                            if (product) {
+                                // Return the quantity that wasn't already returned
+                                const nonReturnedQty = item.quantity - (item.returnedQuantity || 0);
+                                product.stock += nonReturnedQty;
+                            }
+                        });
+                        
+                        // If this was a debt sale, remove the debt from customer
+                        if (sale.paymentType === 'debt' && sale.customerId !== 'cash_customer') {
+                            const customer = state.customers.find(c => c.id === sale.customerId);
+                            if (customer) {
+                                // Remove the invoice transaction from customer transactions
+                                customer.transactions = customer.transactions.filter(t => t.saleId !== sale.id);
+                                // Recalculate customer debt
+                                customer.debt = customer.transactions.reduce((sum, t) => {
+                                    return t.type === 'sale' ? sum + t.amount : sum - t.amount;
+                                }, 0);
+                                await db.update('customers', customer);
+                            }
+                        }
+                        
+                        // Update products in database
+                        for (const item of sale.items) {
+                            const product = state.products.find(p => p.name === item.name);
+                            if (product) {
+                                await db.update('products', product);
+                            }
+                        }
+                        
+                        // Remove sale from state and database
+                        await db.delete('sales', id);
+                        state.sales = state.sales.filter(s => s.id !== id);
+                        
+                        renderAll();
+                        showMessage('تم حذف الفاتورة بنجاح وتحديث المخزون والتقارير.');
+                    }
+                });
             }
             if(btn.classList.contains('manage-customer-debt-btn')) {
                 const c = state.customers.find(i => i.id === id);
@@ -2004,6 +2281,204 @@
             document.getElementById(id).addEventListener('input', renderPurchases); // For text input
         });
 
+        // POS Search Event Listeners
+        document.getElementById('pos-search').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.trim();
+            renderProducts(searchTerm);
+        });
+        
+        document.getElementById('clear-pos-search').addEventListener('click', () => {
+            document.getElementById('pos-search').value = '';
+            renderProducts();
+        });
+        
+        // Also trigger search when sale type changes
+        document.querySelectorAll('input[name="saleType"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                const searchTerm = document.getElementById('pos-search').value.trim();
+                renderProducts(searchTerm);
+            });
+        });
+
+        // Edit Invoice Event Listeners
+        document.getElementById('addItemToEditInvoice').addEventListener('click', addNewItemToEditInvoice);
+        
+        document.getElementById('editInvoiceModal').addEventListener('click', (e) => {
+            if (e.target.classList.contains('remove-edit-item')) {
+                e.target.closest('tr').remove();
+                updateEditInvoiceTotal();
+            }
+            
+            if (e.target.classList.contains('edit-item-product') || e.target.classList.contains('edit-item-quantity') || 
+                e.target.classList.contains('edit-item-price')) {
+                updateEditInvoiceTotal();
+            }
+        });
+        
+        document.getElementById('editInvoiceModal').addEventListener('change', (e) => {
+            if (e.target.classList.contains('edit-item-product')) {
+                const productName = e.target.value;
+                const product = state.products.find(p => p.name === productName);
+                if (product) {
+                    const saleType = document.getElementById('editInvoiceSaleType').value;
+                    const price = saleType === 'wholesale' ? product.wholesalePrice : product.retailPrice;
+                    const priceInput = e.target.closest('tr').querySelector('.edit-item-price');
+                    priceInput.value = price;
+                }
+                updateEditInvoiceTotal();
+            }
+        });
+        
+        document.getElementById('editInvoiceModal').addEventListener('input', (e) => {
+            if (e.target.classList.contains('edit-item-quantity') || e.target.classList.contains('edit-item-price') || 
+                e.target.id === 'editInvoiceDiscount') {
+                updateEditInvoiceTotal();
+            }
+        });
+        
+        document.getElementById('saveEditInvoice').addEventListener('click', async () => {
+            const invoiceId = document.getElementById('editInvoiceId').value;
+            const originalSale = state.sales.find(s => s.id === invoiceId);
+            if (!originalSale) return;
+            
+            // Collect form data
+            const editedSale = {
+                id: invoiceId,
+                date: document.getElementById('editInvoiceDate').value,
+                customerId: document.getElementById('editInvoiceCustomer').value,
+                paymentType: document.getElementById('editInvoicePayment').value,
+                saleType: document.getElementById('editInvoiceSaleType').value,
+                discount: parseFloat(document.getElementById('editInvoiceDiscount').value) || 0,
+                items: []
+            };
+            
+            // Get customer name
+            if (editedSale.customerId === 'cash_customer') {
+                editedSale.customerName = 'زبون نقدي';
+            } else {
+                const customer = state.customers.find(c => c.id === editedSale.customerId);
+                editedSale.customerName = customer ? customer.name : 'زبون غير معروف';
+            }
+            
+            // Collect items
+            const tbody = document.getElementById('editInvoiceItemsTable');
+            const rows = tbody.querySelectorAll('tr');
+            let hasValidItems = false;
+            
+            for (const row of rows) {
+                const productName = row.querySelector('.edit-item-product').value;
+                const notes = row.querySelector('.edit-item-notes').value;
+                const quantity = parseFloat(row.querySelector('.edit-item-quantity').value);
+                const price = parseFloat(row.querySelector('.edit-item-price').value);
+                
+                if (productName && quantity > 0 && price > 0) {
+                    const product = state.products.find(p => p.name === productName);
+                    if (product) {
+                        editedSale.items.push({
+                            id: db.id(),
+                            name: productName,
+                            notes: notes,
+                            quantity: quantity,
+                            selectedPrice: price,
+                            cost: product.cost,
+                            saleType: editedSale.saleType
+                        });
+                        hasValidItems = true;
+                    }
+                }
+            }
+            
+            if (!hasValidItems) {
+                showMessage('يجب إضافة صنف واحد على الأقل للفاتورة.');
+                return;
+            }
+            
+            // Calculate totals
+            editedSale.subTotal = editedSale.items.reduce((sum, item) => sum + (item.quantity * item.selectedPrice), 0);
+            editedSale.total = editedSale.subTotal - editedSale.discount;
+            
+            // Restore stock from original sale
+            originalSale.items.forEach(item => {
+                const product = state.products.find(p => p.name === item.name);
+                if (product) {
+                    const nonReturnedQty = item.quantity - (item.returnedQuantity || 0);
+                    product.stock += nonReturnedQty;
+                }
+            });
+            
+            // Deduct stock for edited sale
+            for (const item of editedSale.items) {
+                const product = state.products.find(p => p.name === item.name);
+                if (product) {
+                    if (product.stock < item.quantity) {
+                        showMessage(`المخزون غير كافي للمنتج: ${item.name}. المتوفر: ${product.stock.toFixed(2)} كغ`);
+                        // Restore stock that was already returned
+                        originalSale.items.forEach(origItem => {
+                            const origProduct = state.products.find(p => p.name === origItem.name);
+                            if (origProduct) {
+                                const nonReturnedQty = origItem.quantity - (origItem.returnedQuantity || 0);
+                                origProduct.stock -= nonReturnedQty;
+                            }
+                        });
+                        return;
+                    }
+                    product.stock -= item.quantity;
+                }
+            }
+            
+            // Handle customer debt changes
+            if (originalSale.paymentType === 'debt' && originalSale.customerId !== 'cash_customer') {
+                const originalCustomer = state.customers.find(c => c.id === originalSale.customerId);
+                if (originalCustomer) {
+                    // Remove original transaction
+                    originalCustomer.transactions = originalCustomer.transactions.filter(t => t.saleId !== originalSale.id);
+                    // Recalculate debt
+                    originalCustomer.debt = originalCustomer.transactions.reduce((sum, t) => {
+                        return t.type === 'sale' ? sum + t.amount : sum - t.amount;
+                    }, 0);
+                    await db.update('customers', originalCustomer);
+                }
+            }
+            
+            if (editedSale.paymentType === 'debt' && editedSale.customerId !== 'cash_customer') {
+                const newCustomer = state.customers.find(c => c.id === editedSale.customerId);
+                if (newCustomer) {
+                    // Add new transaction
+                    newCustomer.transactions.push({
+                        id: db.id(),
+                        date: Date.now(),
+                        type: 'sale',
+                        amount: editedSale.total,
+                        notes: `فاتورة رقم ${editedSale.id.substr(-6)} (معدلة)`,
+                        saleId: editedSale.id
+                    });
+                    // Recalculate debt
+                    newCustomer.debt = newCustomer.transactions.reduce((sum, t) => {
+                        return t.type === 'sale' ? sum + t.amount : sum - t.amount;
+                    }, 0);
+                    await db.update('customers', newCustomer);
+                }
+            }
+            
+            // Update products in database
+            for (const item of editedSale.items) {
+                const product = state.products.find(p => p.name === item.name);
+                if (product) {
+                    await db.update('products', product);
+                }
+            }
+            
+            // Update sale in state and database
+            const saleIndex = state.sales.findIndex(s => s.id === invoiceId);
+            if (saleIndex !== -1) {
+                state.sales[saleIndex] = editedSale;
+            }
+            await db.update('sales', editedSale);
+            
+            renderAll();
+            bootstrap.Modal.getInstance(document.getElementById('editInvoiceModal')).hide();
+            showMessage('تم تعديل الفاتورة بنجاح.');
+        });
 
         initializeApp();
     });
