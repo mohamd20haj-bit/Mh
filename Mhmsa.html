@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة المحمصة </title>
+    <link rel="stylesheet" href="style/style.css">
+  
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+    <!-- jsPDF and SheetJS for exports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .main-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 280px;
+            background: #343a40;
+            color: white;
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1rem;
+            padding: 0.8rem 1.5rem;
+            border-right: 4px solid transparent;
+        }
+        .sidebar .nav-link.active,
+        .sidebar .nav-link:hover {
+            color: white;
+            background: #495057;
+            border-right-color: #0d6efd;
+        }
+        .sidebar .nav-link .bi {
+            margin-left: 10px;
+        }
+        .content {
+            flex-grow: 1;
+            padding: 2rem;
+            transition: all 0.3s;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .card-icon {
+            font-size: 3rem;
+            opacity: 0.3;
+        }
+        .modal-header {
+             background-color: #f1f1f1;
+        }
+        .btn-primary {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+        .table-hover tbody tr:hover {
+            background-color: #e9ecef;
+        }
+        #pos-items .card {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        #pos-items .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .spinner-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1060; /* Higher than modal */
+            display: none;
+        }
+        /* Style for sale type buttons next to title */
+        .pos-title-container {
+            display: flex;
+            align-items: center;
+            gap: 15px; /* Space between title and buttons */
+            margin-bottom: 20px;
+        }
+        .pos-title-container h1 {
+            margin-bottom: 0; /* Remove default margin from h1 */
+        }
+        .sticky-header-purchases {
+            position: sticky;
+            top: 0;
+            background-color: #f8f9fa; /* Match body background */
+            z-index: 100; /* Ensure it stays above table content */
+            padding-bottom: 1rem; /* Add some space below the sticky header */
+            padding-top: 1rem; /* Add some space above the sticky header if needed, or rely on content's margin */
+            margin: -2rem -2rem 0 -2rem; /* Compensate for content padding */
+            padding-left: 2rem;
+            padding-right: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar p-3 d-flex flex-column">
+            <div>
+                <h4 class="text-center mb-4"><i class="bi bi-nut-fill"></i> إدارة المحمصة</h4>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link active" href="#" data-page="dashboard"><i class="bi bi-grid-1x2-fill"></i> لوحة التحكم</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="purchases"><i class="bi bi-cart-plus-fill"></i> المشتريات</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="raw-materials"><i class="bi bi-box-seam-fill"></i> المواد الخام</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="roasting-history"><i class="bi bi-fire"></i> سجل التحميص</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="products"><i class="bi bi-basket-fill"></i> المنتجات المحمصة</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="sales-pos"><i class="bi bi-cash-register-fill"></i> شاشة البيع (POS)</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="invoices"><i class="bi bi-receipt-cutoff"></i> الفواتير</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="customers"><i class="bi bi-people-fill"></i> الزبائن</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="suppliers"><i class="bi bi-truck"></i> الموردين</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="expenses"><i class="bi bi-wallet-fill"></i> المصروفات</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="reports"><i class="bi bi-file-earmark-bar-graph-fill"></i> التقارير</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-page="backup-restore"><i class="bi bi-database-down"></i> النسخ الاحتياطي</a></li>
+                </ul>
+            </div>
+             <div class="mt-auto p-3 text-center">
+                <button id="resetDataBtn" class="btn btn-sm btn-outline-danger w-100">إعادة تعيين كل البيانات</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+            <!-- Dashboard Page -->
+            <div id="dashboard" class="page active">
+                <h1 class="mb-4">لوحة التحكم</h1>
+                <div class="row g-4">
+                    <div class="col-md-6 col-lg-3"><div class="card text-white bg-warning"><div class="card-body"><h5>ديون لنا (زبائن)</h5><h3 id="dashboard-our-debt">0.00</h3></div></div></div>
+                    <div class="col-md-6 col-lg-3"><div class="card text-white bg-secondary"><div class="card-body"><h5>ديون علينا (موردين)</h5><h3 id="dashboard-their-debt">0.00</h3></div></div></div>
+                    <div class="col-md-6 col-lg-3"><div class="card text-white bg-success"><div class="card-body"><h5>صافي الأرباح</h5><h3 id="dashboard-net-profit">0.00</h3></div></div></div>
+                    <div class="col-md-6 col-lg-3"><div class="card text-white bg-info"><div class="card-body"><h5>قيمة المخزون (منتجات)</h5><h3 id="dashboard-inventory-value">0.00</h3></div></div></div>
+                    <div class="col-md-6 col-lg-3"><div class="card text-white bg-primary"><div class="card-body"><h5>قيمة المخزون (خام)</h5><h3 id="dashboard-raw-material-value">0.00</h3></div></div></div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                       ملخص الأداء المالي
+                       <select id="summaryPeriodSelector" class="form-select form-select-sm w-auto">
+                           <option value="daily">يومي</option>
+                           <option value="monthly">شهري</option>
+                       </select>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-4">
+                            <div class="col-md-7">
+                                <h5>المبيعات والأرباح</h5>
+                                <table class="table table-bordered table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th id="summary-sales-period-header">الفترة</th>
+                                            <th>المبيعات</th>
+                                            <th>الربح الإجمالي</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="salesProfitSummaryTable"></tbody>
+                                </table>
+                            </div>
+                            <div class="col-md-5">
+                                <h5>المصاريف</h5>
+                                <table class="table table-bordered table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th id="summary-expenses-period-header">الفترة</th>
+                                            <th>إجمالي المصاريف</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="expensesSummaryTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pages -->
+            <div id="purchases" class="page">
+                <div class="sticky-header-purchases"> <!-- New wrapper for sticky content -->
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h1>سجل المشتريات</h1>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPurchaseModal"><i class="bi bi-plus-circle-fill"></i> إضافة شراء</button>
+                    </div>
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-3"><label for="purchaseFilterSupplier" class="form-label">تصفية حسب المورد</label><select id="purchaseFilterSupplier" class="form-select"><option value="all">الكل</option></select></div>
+                                <div class="col-md-3"><label for="purchaseFilterMaterial" class="form-label">تصفية حسب المادة</label><input type="text" id="purchaseFilterMaterial" class="form-control" list="rawMaterialDataListFilter"><datalist id="rawMaterialDataListFilter"></datalist></div>
+                                <div class="col-md-3"><label for="purchaseFilterStartDate" class="form-label">من تاريخ</label><input type="date" id="purchaseFilterStartDate" class="form-control"></div>
+                                <div class="col-md-3"><label for="purchaseFilterEndDate" class="form-label">إلى تاريخ</label><input type="date" id="purchaseFilterEndDate" class="form-control"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div> <!-- End of new wrapper -->
+                <div class="card"><div class="card-body"><table class="table table-hover"><thead><tr><th>التاريخ</th><th>المادة</th><th>المورد</th><th>الكمية</th><th>التكلفة الإجمالية</th><th>الدفع</th><th>إجراءات</th></tr></thead><tbody id="purchasesTable"></tbody></table></div></div>
+            </div>
+
+            <div id="raw-materials" class="page">
+                 <div class="d-flex justify-content-between align-items-center mb-4"><h1>مخزون المواد الخام</h1></div>
+                <div class="card"><div class="card-body"><table class="table table-hover"><thead><tr><th>اسم المادة</th><th>متوسط التكلفة (للكيلو)</th><th>الكمية المتاحة (كيلو)</th><th>إجراءات</th></tr></thead><tbody id="rawMaterialsTable"></tbody></table></div></div>
+            </div>
+
+            <div id="roasting-history" class="page">
+                <h1 class="mb-4">سجل عمليات التحميص</h1>
+                <div class="card"><div class="card-body"><table class="table table-hover"><thead><tr><th>التاريخ</th><th>المادة الخام</th><th>الكمية قبل</th><th>الكمية بعد</th><th>تكلفة إضافية</th><th>نسبة التغير</th><th>التكلفة النهائية/كغ</th><th>ملاحظات</th></tr></thead><tbody id="roastingHistoryTable"></tbody></table></div></div>
+            </div>
+
+            <div id="products" class="page">
+                 <div class="d-flex justify-content-between align-items-center mb-4"><h1>المنتجات المحمصة</h1></div>
+                 <div class="card"><div class="card-body"><table class="table table-hover"><thead><tr><th>اسم المنتج</th><th>التكلفة/كغ</th><th>سعر المفرق/كغ</th><th>سعر الجملة/كغ</th><th>الربح/كغ</th><th>المخزون (كغ)</th><th>إجراءات</th></tr></thead><tbody id="productsTable"></tbody></table></div></div>
+            </div>
+            
+            <div id="sales-pos" class="page">
+                <div class="pos-title-container">
+                    <h1>شاشة البيع</h1>
+                    <div class="btn-group" role="group">
+                        <input type="radio" class="btn-check" name="saleType" id="saleTypeRetail" value="retail" checked><label class="btn btn-outline-primary" for="saleTypeRetail"><i class="bi bi-tag-fill"></i> مفرق</label>
+                        <input type="radio" class="btn-check" name="saleType" id="saleTypeWholesale" value="wholesale"><label class="btn btn-outline-primary" for="saleTypeWholesale"><i class="bi bi-boxes"></i> جملة</label>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-7"><div class="row g-3" id="pos-items"></div></div>
+                    <div class="col-md-5">
+                        <div class="card">
+                            <div class="card-header"><h4>الفاتورة</h4></div>
+                            <div class="card-body">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-sm-8"><label for="pos-customer" class="form-label">الزبون</label><select id="pos-customer" class="form-select"><option value="cash_customer">زبون نقدي</option></select></div>
+                                    <div class="col-sm-4"><label for="pos-date" class="form-label">التاريخ</label><input type="date" id="pos-date" class="form-control"></div>
+                                </div>
+                                <!-- Removed saleType buttons from here -->
+                                <table class="table"><thead><tr><th>المنتج</th><th>الكمية (كغ)</th><th>السياسة</th><th>السعر/كغ</th><th>الإجمالي</th><th>حذف</th></tr></thead><tbody id="pos-invoice-items"></tbody></table><hr>
+                                <div class="mb-3">
+                                    <label for="invoiceDiscount" class="form-label">الخصم على الفاتورة</label>
+                                    <input type="number" step="0.01" class="form-control" id="invoiceDiscount" value="0">
+                                </div>
+                                <h5>الإجمالي بعد الخصم: <span id="pos-total">0.00</span></h5>
+                                <div class="d-grid gap-2 mt-3">
+                                    <label>طريقة الدفع:</label>
+                                    <div class="btn-group" role="group">
+                                        <input type="radio" class="btn-check" name="paymentType" id="paymentCash" value="cash" checked><label class="btn btn-outline-success" for="paymentCash"><i class="bi bi-cash"></i> نقدي</label>
+                                        <input type="radio" class="btn-check" name="paymentType" id="paymentDebt" value="debt"><label class="btn btn-outline-danger" for="paymentDebt"><i class="bi bi-calendar-plus"></i> دين</label>
+                                    </div>
+                                    <button class="btn btn-primary btn-lg mt-2" id="complete-sale-btn">إتمام البيع</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="invoices" class="page">
+                <h1 class="mb-4">سجل الفواتير</h1>
+                <div class="card mb-4"><div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3"><label for="invoiceFilterCustomer" class="form-label">تصفية حسب الزبون</label><select id="invoiceFilterCustomer" class="form-select"><option value="all">الكل</option></select></div>
+                        <div class="col-md-3"><label for="invoiceFilterStartDate" class="form-label">من تاريخ</label><input type="date" id="invoiceFilterStartDate" class="form-control"></div>
+                        <div class="col-md-3"><label for="invoiceFilterEndDate" class="form-label">إلى تاريخ</label><input type="date" id="invoiceFilterEndDate" class="form-control"></div>
+                        <div class="col-md-3"><label for="invoiceFilterPayment" class="form-label">طريقة الدفع</label><select id="invoiceFilterPayment" class="form-select"><option value="all">الكل</option><option value="cash">نقدي</option><option value="debt">دين</option></select></div>
+                    </div>
+                </div></div>
+                <div class="card"><div class="card-body"><table class="table table-hover"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>الزبون</th><th>الإجمالي</th><th>الدفع</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="invoicesTable"></tbody></table></div></div>
+            </div>
+
+            <div id="customers" class="page">
+                <div class="d-flex justify-content-between align-items-center mb-4"><h1>إدارة الزبائن</h1><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCustomerModal"><i class="bi bi-person-plus-fill"></i> إضافة زبون</button></div>
+                <div class="card"><div class="card-body"><table class="table table-hover"><thead><tr><th>اسم الزبون</th><th>رقم الهاتف</th><th>إجمالي المشتريات</th><th>إجمالي الدين</th><th>إجراءات</th></tr></thead><tbody id="customersTable"></tbody></table></div></div>
+            </div>
+            
+            <div id="suppliers" class="page">
+                <div class="d-flex justify-content-between align-items-center mb-4"><h1>إدارة الموردين</h1><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal"><i class="bi bi-person-plus-fill"></i> إضافة مورد</button></div>
+                <div class="card"><div class="card-body"><table class="table table-hover"><thead><tr><th>اسم المورد</th><th>رقم الهاتف</th><th>إجمالي المشتريات</th><th>إجمالي الدين</th><th>إجراءات</th></tr></thead><tbody id="suppliersTable"></tbody></table></div></div>
+            </div>
+
+            <div id="expenses" class="page">
+                 <div class="d-flex justify-content-between align-items-center mb-4"><h1>إدارة المصروفات</h1><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addExpenseModal"><i class="bi bi-plus-circle-fill"></i> إضافة مصروف</button></div>
+                 <div class="card"><div class="card-body"><table class="table table-hover"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>ملاحظات</th><th>إجراءات</th></tr></thead><tbody id="expensesTable"></tbody></table></div></div>
+            </div>
+
+            <div id="reports" class="page">
+                <h1 class="mb-4">التقارير</h1>
+                <div class="card">
+                    <div class="card-header"><ul class="nav nav-tabs card-header-tabs"><li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#sales-report-tab">تقرير المبيعات</a></li><li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#purchases-report-tab">تقرير المشتريات</a></li><li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#profit-report-tab">تقرير الأرباح</a></li></ul></div>
+                    <div class="card-body tab-content">
+                        <div class="tab-pane fade show active" id="sales-report-tab">
+                            <h4>تقرير المبيعات</h4>
+                            <div class="row g-3 align-items-end mb-3"><div class="col-md-3"><label for="salesReportStartDate" class="form-label">من</label><input type="date" id="salesReportStartDate" class="form-control"></div><div class="col-md-3"><label for="salesReportEndDate" class="form-label">إلى</label><input type="date" id="salesReportEndDate" class="form-control"></div><div class="col-md-3"><button id="generateSalesReport" class="btn btn-info w-100">عرض</button></div><div class="col-md-3"><button id="exportSalesReport" class="btn btn-success w-100"><i class="bi bi-file-earmark-excel-fill"></i> إكسل</button></div></div>
+                            <table class="table table-bordered" id="salesReportTable"><thead><tr><th>التاريخ</th><th>الزبون</th><th>المنتج</th><th>الكمية</th><th>الإجمالي</th><th>الدفع</th></tr></thead><tbody id="salesReportTableBody"></tbody></table>
+                        </div>
+                        <div class="tab-pane fade" id="purchases-report-tab">
+                            <h4>تقرير المشتريات</h4>
+                            <div class="row g-3 align-items-end mb-3"><div class="col-md-3"><label for="purchasesReportStartDate" class="form-label">من</label><input type="date" id="purchasesReportStartDate" class="form-control"></div><div class="col-md-3"><label for="purchasesReportEndDate" class="form-label">إلى</label><input type="date" id="purchasesReportEndDate" class="form-control"></div><div class="col-md-3"><button id="generatePurchasesReport" class="btn btn-info w-100">عرض</button></div><div class="col-md-3"><button id="exportPurchasesReport" class="btn btn-success w-100"><i class="bi bi-file-earmark-excel-fill"></i> إكسل</button></div></div>
+                            <table class="table table-bordered" id="purchasesReportTable"><thead><tr><th>التاريخ</th><th>المادة</th><th>المورد</th><th>الكمية</th><th>التكلفة</th><th>الدفع</th></tr></thead><tbody id="purchasesReportTableBody"></tbody></table>
+                        </div>
+                        <div class="tab-pane fade" id="profit-report-tab">
+                            <h4>تقرير الأرباح</h4>
+                             <div class="row g-3 align-items-end mb-3"><div class="col-md-3"><label for="profitReportStartDate" class="form-label">من</label><input type="date" id="profitReportStartDate" class="form-control"></div><div class="col-md-3"><label for="profitReportEndDate" class="form-label">إلى</label><input type="date" id="profitReportEndDate" class="form-control"></div><div class="col-md-3"><button id="generateProfitReport" class="btn btn-info w-100">عرض</button></div><div class="col-md-3"><button id="exportProfitReport" class="btn btn-success w-100" disabled><i class="bi bi-file-earmark-excel-fill"></i> إكسل</button></div></div>
+                            <div id="profitReportContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="backup-restore" class="page">
+                <h1 class="mb-4">النسخ الاحتياطي والاستعادة</h1>
+                <div class="card mb-4">
+                    <div class="card-header">النسخ الاحتياطي الكامل</div>
+                    <div class="card-body">
+                        <p>قم بتصدير نسخة احتياطية كاملة من جميع بياناتك (مبيعات، مشتريات، زبائن، إلخ) في ملف واحد. احتفظ بهذا الملف في مكان آمن.</p>
+                        <button class="btn btn-primary" id="exportBackupBtn"><i class="bi bi-database-down"></i> تصدير نسخة احتياطية</button>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header">استعادة نسخة احتياطية</div>
+                    <div class="card-body">
+                        <p class="text-danger"><strong>تحذير:</strong> استيراد ملف نسخة احتياطية سيقوم بحذف جميع البيانات الحالية واستبدالها بالبيانات الموجودة في الملف. لا يمكن التراجع عن هذا الإجراء.</p>
+                        <div class="input-group">
+                            <input type="file" class="form-control" id="importBackupInput" accept=".json">
+                            <button class="btn btn-danger" id="importBackupBtn" disabled><i class="bi bi-database-up"></i> استيراد الآن</button>
+                        </div>
+                    </div>
+                </div>
+                 <div class="card">
+                    <div class="card-header">تصدير بيانات فردية (Excel)</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><h5 class="card-title">المبيعات والفواتير</h5><button class="btn btn-outline-success mt-2" id="exportInvoicesBtn"><i class="bi bi-download"></i> تصدير</button></div></div></div>
+                            <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><h5 class="card-title">حسابات الزبائن</h5><button class="btn btn-outline-success mt-2" id="exportCustomersBtn"><i class="bi bi-download"></i> تصدير</button></div></div></div>
+                            <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><h5 class="card-title">حسابات الموردين</h5><button class="btn btn-outline-success mt-2" id="exportSuppliersBtn"><i class="bi bi-download"></i> تصدير</button></div></div></div>
+                            <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><h5 class="card-title">المخزون</h5><button class="btn btn-outline-success mt-2" id="exportInventoryBtn"><i class="bi bi-download"></i> تصدير</button></div></div></div>
+                            <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><h5 class="card-title">سجلات التحميص</h5><button class="btn btn-outline-success mt-2" id="exportProcessingBtn"><i class="bi bi-download"></i> تصدير</button></div></div></div>
+                            <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><h5 class="card-title">المشتريات</h5><button class="btn btn-outline-success mt-2" id="exportPurchasesBtn"><i class="bi bi-download"></i> تصدير</button></div></div></div>
+                            <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><h5 class="card-title">التقارير المالية</h5><button class="btn btn-outline-success mt-2" id="exportReportsBtn"><i class="bi bi-download"></i> تصدير</button></div></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modals -->
+    <div class="modal fade" id="addPurchaseModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">إضافة عملية شراء جديدة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="addPurchaseForm"><div class="row"><div class="col-md-6 mb-3"><label for="purchaseDate" class="form-label">تاريخ الشراء</label><input type="date" class="form-control" id="purchaseDate" required></div><div class="col-md-6 mb-3"><label for="purchaseMaterialName" class="form-label">اسم المادة الخام</label><input type="text" class="form-control" id="purchaseMaterialName" required list="rawMaterialDataList"><datalist id="rawMaterialDataList"></datalist></div></div><div class="row"><div class="col-md-6 mb-3"><label for="purchaseQuantity" class="form-label">الكمية (كغ)</label><input type="number" step="0.01" class="form-control" id="purchaseQuantity" required></div><div class="col-md-6 mb-3"><label for="purchaseCost" class="form-label">تكلفة الكيلو الواحد</label><input type="number" step="0.01" class="form-control" id="purchaseCost" required></div></div><div class="row"><div class="col-md-6 mb-3"><label for="purchaseSupplier" class="form-label">المورد (اختياري)</label><select class="form-select" id="purchaseSupplier"><option value="">-- لا يوجد --</option></select></div><div class="col-md-6 mb-3"><label class="form-label">طريقة الدفع</label><div class="form-check"><input class="form-check-input" type="radio" name="purchasePaymentType" id="purchaseCash" value="cash" checked><label class="form-check-label" for="purchaseCash">نقدي</label></div><div class="form-check"><input class="form-check-input" type="radio" name="purchasePaymentType" id="purchaseDebt" value="debt"><label class="form-check-label" for="purchaseDebt">دين</label></div></div></div><button type="submit" class="btn btn-primary w-100">حفظ الشراء</button></form></div></div></div></div>
+    <div class="modal fade" id="editPurchaseModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">تعديل عملية شراء</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="editPurchaseForm"><input type="hidden" id="editPurchaseId"><div class="row"><div class="col-md-6 mb-3"><label for="editPurchaseDate" class="form-label">تاريخ الشراء</label><input type="date" class="form-control" id="editPurchaseDate" required></div><div class="col-md-6 mb-3"><label for="editPurchaseMaterialName" class="form-label">اسم المادة الخام</label><input type="text" class="form-control" id="editPurchaseMaterialName" required readonly></div></div><div class="row"><div class="col-md-6 mb-3"><label for="editPurchaseQuantity" class="form-label">الكمية (كغ)</label><input type="number" step="0.01" class="form-control" id="editPurchaseQuantity" required></div><div class="col-md-6 mb-3"><label for="editPurchaseCost" class="form-label">تكلفة الكيلو الواحد</label><input type="number" step="0.01" class="form-control" id="editPurchaseCost" required></div></div><div class="row"><div class="col-md-6 mb-3"><label for="editPurchaseSupplier" class="form-label">المورد</label><select class="form-select" id="editPurchaseSupplier" disabled><option value="">-- لا يوجد --</option></select></div><div class="col-md-6 mb-3"><label class="form-label">طريقة الدفع</label><div class="form-check"><input class="form-check-input" type="radio" name="editPurchasePaymentType" id="editPurchaseCash" value="cash"><label class="form-check-label" for="editPurchaseCash">نقدي</label></div><div class="form-check"><input class="form-check-input" type="radio" name="editPurchasePaymentType" id="editPurchaseDebt" value="debt"><label class="form-check-label" for="editPurchaseDebt">دين</label></div></div></div><button type="submit" class="btn btn-primary w-100">حفظ التعديلات</button></form></div></div></div></div>
+    <div class="modal fade" id="editRawMaterialModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">تعديل مادة خام</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="editRawMaterialForm"><input type="hidden" id="editRawMaterialId"><div class="mb-3"><label for="editRawMaterialName" class="form-label">اسم المادة</label><input type="text" class="form-control" id="editRawMaterialName" required></div><p>لا يمكن تعديل التكلفة والمخزون من هنا، يتم تحديثها عبر عمليات الشراء والتحميص.</p><button type="submit" class="btn btn-primary">حفظ التعديل</button></form></div></div></div></div>
+    <div class="modal fade" id="processMaterialModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">تحميص المادة الخام</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="processMaterialForm"><input type="hidden" id="processMaterialId"><h6 class="mb-3">المادة: <span id="processMaterialName"></span></h6><div class="mb-3"><label for="processWeightBefore" class="form-label">الوزن قبل التحميص (كيلو)</label><input type="number" step="0.01" class="form-control" id="processWeightBefore" required></div><div class="mb-3"><label for="processWeightAfter" class="form-label">الوزن بعد التحميص (كيلو)</label><input type="number" step="0.01" class="form-control" id="processWeightAfter" required></div><div class="mb-3"><label for="roastingCost" class="form-label">تكلفة إضافية (اختياري)</label><input type="number" step="0.01" class="form-control" id="roastingCost" placeholder="0"></div><div class="mb-3"><label for="roastingNotes" class="form-label">ملاحظات التحميص (اختياري)</label><input type="text" class="form-control" id="roastingNotes" placeholder="مثال: مدخن، مالح، خفيف التحميص"></div><div id="changePercentage" class="alert" style="display: none;"></div><button type="submit" class="btn btn-success">تحويل إلى منتج</button></form></div></div></div></div>
+    <div class="modal fade" id="editProductModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">تعديل منتج محمّص</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="editProductForm" data-cost="0"><input type="hidden" id="editProductId"><div class="mb-3"><label for="editProductName" class="form-label">اسم المنتج</label><input type="text" class="form-control" id="editProductName" required></div><div class="row g-2 align-items-center mb-3"><div class="col-sm-6"><label for="editProductPercentage" class="form-label">تحديد الربح بنسبة % (للمفرق)</label><input type="number" step="0.01" class="form-control" id="editProductPercentage" placeholder="مثال: 25"></div><div class="col-sm-6"><label for="editProductRetailPrice" class="form-label">سعر البيع المفرق/كغ</label><input type="number" step="0.01" class="form-control" id="editProductRetailPrice" required></div></div><div class="mb-3"><label for="editProductWholesalePrice" class="form-label">سعر البيع الجملة/كغ</label><input type="number" step="0.01" class="form-control" id="editProductWholesalePrice" required></div><p>التكلفة: <strong id="editProductCost"></strong></p><p>الربح المتوقع (مفرق): <strong id="editProductProfit" class="fw-bold"></strong></p><p>المخزون: <strong id="editProductStock"></strong></p><button type="submit" class="btn btn-primary w-100">حفظ التعديلات</button></form></div></div></div></div>
+    <div class="modal fade" id="addCustomerModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">إضافة زبون جديد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="addCustomerForm"><div class="mb-3"><label for="customerName" class="form-label">اسم الزبون</label><input type="text" class="form-control" id="customerName" required></div><div class="mb-3"><label for="customerPhone" class="form-label">رقم الهاتف</label><input type="text" class="form-control" id="customerPhone"></div><button type="submit" class="btn btn-primary">حفظ</button></form></div></div></div></div>
+    <div class="modal fade" id="editCustomerModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">تعديل زبون</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="editCustomerForm"><input type="hidden" id="editCustomerId"><div class="mb-3"><label for="editCustomerName" class="form-label">اسم الزبون</label><input type="text" class="form-control" id="editCustomerName" required></div><div class="mb-3"><label for="editCustomerPhone" class="form-label">رقم الهاتف</label><input type="text" class="form-control" id="editCustomerPhone"></div><button type="submit" class="btn btn-primary">حفظ التعديلات</button></form></div></div></div></div>
+    <div class="modal fade" id="addSupplierModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">إضافة مورد جديد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="addSupplierForm"><div class="mb-3"><label for="supplierName" class="form-label">اسم المورد</label><input type="text" class="form-control" id="supplierName" required></div><div class="mb-3"><label for="supplierPhone" class="form-label">رقم الهاتف</label><input type="text" class="form-control" id="supplierPhone"></div><div class="mb-3"><label for="supplierDebt" class="form-label">الدين الأولي (علينا)</label><input type="number" step="0.01" class="form-control" id="supplierDebt" value="0"></div><button type="submit" class="btn btn-primary">حفظ</button></form></div></div></div></div>
+    <div class="modal fade" id="editSupplierModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">تعديل مورد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="editSupplierForm"><input type="hidden" id="editSupplierId"><div class="mb-3"><label for="editSupplierName" class="form-label">اسم المورد</label><input type="text" class="form-control" id="editSupplierName" required></div><div class="mb-3"><label for="editSupplierPhone" class="form-label">رقم الهاتف</label><input type="text" class="form-control" id="editSupplierPhone"></div><button type="submit" class="btn btn-primary">حفظ التعديلات</button></form></div></div></div></div>
+    <div class="modal fade" id="manageSupplierDebtModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="manageSupplierDebtTitle">إدارة دين المورد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row"><div class="col-md-5"><h5 class="mb-3">إضافة حركة جديدة</h5><form id="manageSupplierDebtForm"><input type="hidden" id="manageSupplierId"><div class="mb-3"><label for="supplierTransactionAmount" class="form-label">المبلغ</label><input type="number" step="0.01" class="form-control" id="supplierTransactionAmount" required></div><div class="mb-3"><label class="form-label">نوع الحركة</label><div class="form-check"><input class="form-check-input" type="radio" name="supplierTransactionType" id="typePurchase" value="purchase" checked><label class="form-check-label" for="typePurchase">إضافة دين (شراء)</label></div><div class="form-check"><input class="form-check-input" type="radio" name="supplierTransactionType" id="typePayment" value="payment"><label class="form-check-label" for="typePayment">تسديد دفعة</label></div></div><button type="submit" class="btn btn-primary">تنفيذ</button></form></div><div class="col-md-7"><h5>سجل الحركات</h5><table class="table"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody id="supplierTransactionsTable"></tbody></table></div></div></div></div></div></div>
+    <div class="modal fade" id="addExpenseModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">إضافة مصروف جديد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="addExpenseForm"><div class="mb-3"><label for="expenseDate" class="form-label">التاريخ</label><input type="date" class="form-control" id="expenseDate" required></div><div class="mb-3"><label for="expenseType" class="form-label">نوع المصروف</label><select id="expenseType" class="form-select" required><option value="كهرباء">كهرباء</option><option value="ماء">ماء</option><option value="صيانة">صيانة</option><option value="إيجار">إيجار</option><option value="رواتب">رواتب</option><option value="أخرى">أخرى</option></select></div><div class="mb-3"><label for="expenseAmount" class="form-label">المبلغ</label><input type="number" step="0.01" class="form-control" id="expenseAmount" required></div><div class="mb-3"><label for="expenseNotes" class="form-label">ملاحظات</label><textarea id="expenseNotes" class="form-control"></textarea></div><button type="submit" class="btn btn-primary">حفظ</button></form></div></div></div></div>
+    <div class="modal fade" id="invoiceDetailsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">تفاصيل الفاتورة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="invoiceDetailsBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button></div></div></div></div>
+    <div class="modal fade" id="customerDetailsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="customerDetailsTitle">إدارة دين الزبون</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row"><div class="col-md-5"><h5 class="mb-3">إضافة حركة جديدة</h5><form id="manageCustomerDebtForm"><input type="hidden" id="manageCustomerId"><div class="mb-3"><label for="customerTransactionAmount" class="form-label">المبلغ</label><input type="number" step="0.01" class="form-control" id="customerTransactionAmount" required></div><div class="mb-3"><label class="form-label">نوع الحركة</label><div class="form-check"><input class="form-check-input" type="radio" name="customerTransactionType" id="typeSale" value="sale" checked><label class="form-check-label" for="typeSale">إضافة دين (فاتورة يدوية)</label></div><div class="form-check"><input class="form-check-input" type="radio" name="customerTransactionType" id="typeCustPayment" value="payment"><label class="form-check-label" for="typeCustPayment">تسديد دفعة</label></div></div><button type="submit" class="btn btn-primary">تنفيذ</button></form></div><div class="col-md-7"><h5>سجل الحركات</h5><table class="table"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody id="customerTransactionsTable"></tbody></table></div></div></div></div></div></div>
+    
+    <!-- Custom Export Confirmation Modal -->
+    <div class="modal fade" id="exportInvoiceConfirmModal" tabindex="-1" aria-labelledby="exportInvoiceConfirmModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="exportInvoiceConfirmModalLabel">تصدير الفاتورة</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            هل تريد تصدير الفاتورة؟
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="exportInvoiceNoBtn" data-bs-dismiss="modal">لا</button>
+            <button type="button" class="btn btn-primary" id="exportInvoiceYesBtn">نعم</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Password Confirmation Modal for Reset Data -->
+    <div class="modal fade" id="resetConfirmModal" tabindex="-1" aria-labelledby="resetConfirmModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="resetConfirmModalLabel">تأكيد إعادة تعيين البيانات</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p>لإعادة تعيين جميع البيانات، يرجى إدخال كلمة المرور:</p>
+            <div class="mb-3">
+              <input type="password" class="form-control" id="resetPasswordInput" placeholder="كلمة المرور">
+            </div>
+            <div id="resetMessage" class="alert d-none" role="alert"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+            <button type="button" class="btn btn-danger" id="confirmResetBtn">تأكيد الحذف</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generic Message Modal -->
+    <div class="modal fade" id="messageModal" tabindex="-1" aria-labelledby="messageModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="messageModalLabel">رسالة</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="messageModalBody">
+            <!-- Message will be inserted here -->
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-primary" data-bs-dismiss="modal">حسناً</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generic Confirmation Modal -->
+    <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="confirmActionModalLabel">تأكيد الإجراء</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="confirmActionModalBody">
+            <!-- Confirmation message will be inserted here -->
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="confirmActionNoBtn" data-bs-dismiss="modal">إلغاء</button>
+            <button type="button" class="btn btn-danger" id="confirmActionYesBtn">تأكيد</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spinner-container" id="loadingSpinner"><div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"><span class="visually-hidden">Loading...</span></div></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        
+        // --- IndexedDB Setup ---
+        const DB_NAME = 'RoasteryDB';
+        const DB_VERSION = 1;
+        const STORES = ['rawMaterials', 'products', 'customers', 'suppliers', 'expenses', 'sales', 'roastingHistory', 'purchases'];
+        let dbConnection;
+
+        const initDB = () => {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    STORES.forEach(storeName => {
+                        if (!db.objectStoreNames.contains(storeName)) {
+                            db.createObjectStore(storeName, { keyPath: 'id' });
+                        }
+                    });
+                };
+                request.onsuccess = (event) => {
+                    dbConnection = event.target.result;
+                    resolve(dbConnection);
+                };
+                request.onerror = (event) => reject('Database error: ' + event.target.errorCode);
+            });
+        };
+
+        const db = {
+            add: (storeName, item) => new Promise((resolve, reject) => {
+                const tx = dbConnection.transaction(storeName, 'readwrite');
+                tx.oncomplete = () => resolve(item);
+                tx.onerror = () => reject(tx.error);
+                tx.objectStore(storeName).add(item);
+            }),
+            update: (storeName, item) => new Promise((resolve, reject) => {
+                const tx = dbConnection.transaction(storeName, 'readwrite');
+                tx.oncomplete = () => resolve(item);
+                tx.onerror = () => reject(tx.error);
+                tx.objectStore(storeName).put(item);
+            }),
+            delete: (storeName, id) => new Promise((resolve, reject) => {
+                const tx = dbConnection.transaction(storeName, 'readwrite');
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+                tx.objectStore(storeName).delete(id);
+            }),
+            getAll: (storeName) => new Promise((resolve, reject) => {
+                const tx = dbConnection.transaction(storeName, 'readonly');
+                const store = tx.objectStore(storeName);
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            }),
+            clearAll: async () => {
+                const tx = dbConnection.transaction(STORES, 'readwrite');
+                const promises = STORES.map(storeName => {
+                    return new Promise((resolve, reject) => {
+                        const request = tx.objectStore(storeName).clear();
+                        request.onsuccess = resolve;
+                        request.onerror = reject;
+                    });
+                });
+                await Promise.all(promises);
+            },
+            id: () => `id_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        };
+
+
+        let state = {
+            rawMaterials: [], products: [], customers: [], suppliers: [], expenses: [], sales: [], roastingHistory: [], purchases: []
+        };
+        
+        let invoiceItems = [];
+
+        const formatCurrency = (amount) => new Intl.NumberFormat('ar-SY', { style: 'currency', currency: 'SYP', minimumFractionDigits: 2 }).format(amount || 0);
+
+        // --- UI & RENDER ---
+        const navLinks = document.querySelectorAll('.sidebar .nav-link');
+        const pages = document.querySelectorAll('.page');
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const pageId = link.getAttribute('data-page');
+                pages.forEach(p => p.classList.remove('active'));
+                document.getElementById(pageId).classList.add('active');
+                navLinks.forEach(n => n.classList.remove('active'));
+                link.classList.add('active');
+            });
+        });
+        
+        const renderAll = () => {
+            renderPurchases();
+            renderRawMaterials();
+            renderRoastingHistory();
+            renderProducts(); // This now needs to know the sale type
+            renderCustomers();
+            renderSuppliers();
+            renderExpenses();
+            renderInvoices();
+            updateDashboard();
+            populateDropdowns();
+        };
+
+        const renderPurchases = () => {
+             const table = document.getElementById('purchasesTable');
+             table.innerHTML = '';
+
+             const supplierFilter = document.getElementById('purchaseFilterSupplier').value;
+             const materialFilter = document.getElementById('purchaseFilterMaterial').value.toLowerCase();
+             const startDateFilter = document.getElementById('purchaseFilterStartDate').value;
+             const endDateFilter = document.getElementById('purchaseFilterEndDate').value;
+
+             let filteredPurchases = state.purchases.filter(p => {
+                 const supplierMatch = supplierFilter === 'all' || p.supplierId === supplierFilter;
+                 const materialMatch = materialFilter === '' || p.materialName.toLowerCase().includes(materialFilter);
+                 const dateMatch = (!startDateFilter || p.date >= startDateFilter) && (!endDateFilter || p.date <= endDateFilter);
+                 return supplierMatch && materialMatch && dateMatch;
+             });
+
+             filteredPurchases.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(p => {
+                 table.innerHTML += `<tr>
+                    <td>${p.date}</td><td>${p.materialName}</td><td>${p.supplierName || 'غير محدد'}</td>
+                    <td>${p.quantity.toFixed(2)} كغ</td><td>${formatCurrency(p.totalCost)}</td><td>${p.paymentType === 'debt' ? 'دين' : 'نقدي'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info edit-purchase-btn" data-id="${p.id}"><i class="bi bi-pencil-fill"></i></button>
+                        <button class="btn btn-sm btn-danger delete-btn" data-type="purchases" data-id="${p.id}"><i class="bi bi-trash-fill"></i></button>
+                    </td></tr>`;
+             });
+        };
+
+        const renderRawMaterials = () => {
+            const table = document.getElementById('rawMaterialsTable');
+            table.innerHTML = '';
+            state.rawMaterials.forEach(m => {
+                table.innerHTML += `<tr>
+                    <td>${m.name}</td><td>${formatCurrency(m.cost)}</td><td>${(m.stock || 0).toFixed(2)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info edit-raw-btn" data-id="${m.id}"><i class="bi bi-pencil-fill"></i></button>
+                        <button class="btn btn-sm btn-success process-btn" data-id="${m.id}"><i class="bi bi-fire"></i> تحميص</button>
+                    </td></tr>`;
+            });
+        };
+
+        const renderRoastingHistory = () => {
+             const table = document.getElementById('roastingHistoryTable');
+             table.innerHTML = '';
+             // Added 'ملاحظات' to the table header
+             // The header is now in the HTML, so only update tbody
+             state.roastingHistory.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(p => {
+                let changeBadge;
+                if (p.change > 0) changeBadge = `<span class="badge bg-success">زيادة ${p.change.toFixed(2)}%</span>`;
+                else if (p.change < 0) changeBadge = `<span class="badge bg-danger">فقد ${Math.abs(p.change).toFixed(2)}%</span>`;
+                else changeBadge = `<span class="badge bg-secondary">لا تغير</span>`;
+                table.innerHTML += `<tr>
+                    <td>${new Date(p.date).toLocaleDateString('ar-SY')}</td><td>${p.rawMaterialName}</td><td>${p.weightBefore.toFixed(2)} كغ</td>
+                    <td>${p.weightAfter.toFixed(2)} كغ</td><td>${formatCurrency(p.roastingCost)}</td><td>${changeBadge}</td><td>${formatCurrency(p.finalCostPerKg)}</td>
+                    <td>${p.notes || '-'}</td></tr>`; // Display notes
+             });
+        };
+        
+        const renderProducts = () => {
+            const table = document.getElementById('productsTable');
+            const pos = document.getElementById('pos-items');
+            table.innerHTML = '';
+            pos.innerHTML = '';
+
+            const currentSaleType = document.querySelector('input[name="saleType"]:checked').value;
+
+            state.products.forEach(p => {
+                const profitRetail = p.retailPrice - p.cost;
+                const profitWholesale = p.wholesalePrice - p.cost; // Calculate wholesale profit
+                
+                // Display product name with notes in the products table
+                const productNameWithNotes = `${p.name}${p.notes ? ' (' + p.notes + ')' : ''}`;
+
+                table.innerHTML += `<tr>
+                    <td>${productNameWithNotes}</td><td>${formatCurrency(p.cost)}</td><td>${formatCurrency(p.retailPrice)}</td><td>${formatCurrency(p.wholesalePrice)}</td>
+                    <td class="fw-bold text-${profitRetail >= 0 ? 'success' : 'danger'}">${formatCurrency(profitRetail)}</td>
+                    <td>${(p.stock || 0).toFixed(2)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info edit-prod-btn" data-id="${p.id}"><i class="bi bi-pencil-fill"></i></button>
+                        <button class="btn btn-sm btn-danger delete-btn" data-type="products" data-id="${p.id}"><i class="bi bi-trash-fill"></i></button>
+                    </td></tr>`;
+                
+                // Display only the relevant price on POS cards
+                let displayPriceText = '';
+                if (currentSaleType === 'retail') {
+                    displayPriceText = `السعر: ${formatCurrency(p.retailPrice)} / كيلو`;
+                } else { // wholesale
+                    displayPriceText = `السعر: ${formatCurrency(p.wholesalePrice)} / كيلو`;
+                }
+
+                if ((p.retailPrice > 0 || p.wholesalePrice > 0) && p.stock > 0) {
+                    pos.innerHTML += `<div class="col-md-6 col-lg-4"><div class="card text-center pos-product-card" data-id="${p.id}"><div class="card-body"><h5 class="card-title">${productNameWithNotes}</h5><p class="card-text">${displayPriceText}</p></div></div></div>`;
+                }
+            });
+        };
+
+        const renderCustomers = () => {
+            const table = document.getElementById('customersTable');
+            table.innerHTML = '';
+            state.customers.forEach(c => {
+                const totalPurchases = state.sales.filter(s => s.customerId === c.id).reduce((sum, s) => sum + s.total, 0);
+                table.innerHTML += `<tr>
+                    <td>${c.name}</td><td>${c.phone || '-'}</td><td>${formatCurrency(totalPurchases)}</td><td class="text-danger fw-bold">${formatCurrency(c.debt)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info edit-customer-btn" data-id="${c.id}"><i class="bi bi-pencil-fill"></i></button>
+                        <button class="btn btn-sm btn-success manage-customer-debt-btn" data-id="${c.id}"><i class="bi bi-wallet2"></i> إدارة الدين</button>
+                        <button class="btn btn-sm btn-danger delete-btn" data-type="customers" data-id="${c.id}"><i class="bi bi-trash-fill"></i></button>
+                    </td></tr>`;
+            });
+        };
+        
+        const renderSuppliers = () => {
+            const table = document.getElementById('suppliersTable');
+            table.innerHTML = '';
+            state.suppliers.forEach(s => {
+                const totalPurchases = state.purchases.filter(p => p.supplierId === s.id).reduce((sum, p) => sum + p.totalCost, 0);
+                table.innerHTML += `<tr>
+                    <td>${s.name}</td><td>${s.phone || '-'}</td><td>${formatCurrency(totalPurchases)}</td><td class="text-danger fw-bold">${formatCurrency(s.debt)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info edit-supplier-btn" data-id="${s.id}"><i class="bi bi-pencil-fill"></i></button>
+                        <button class="btn btn-sm btn-success manage-supplier-debt-btn" data-id="${s.id}"><i class="bi bi-wallet2"></i> إدارة الدين</button>
+                        <button class="btn btn-sm btn-danger delete-btn" data-type="suppliers" data-id="${s.id}"><i class="bi bi-trash-fill"></i></button>
+                    </td></tr>`;
+            });
+        };
+
+        const renderInvoices = () => {
+            const table = document.getElementById('invoicesTable');
+            table.innerHTML = '';
+            
+            const customerId = document.getElementById('invoiceFilterCustomer').value;
+            const startDate = document.getElementById('invoiceFilterStartDate').value;
+            const endDate = document.getElementById('invoiceFilterEndDate').value;
+            const paymentType = document.getElementById('invoiceFilterPayment').value;
+
+            let filteredSales = state.sales.filter(s => {
+                const customerMatch = customerId === 'all' || s.customerId === customerId;
+                const dateMatch = (!startDate || s.date >= startDate) && (!endDate || s.date <= endDate);
+                const paymentMatch = paymentType === 'all' || s.paymentType === paymentType;
+                return customerMatch && dateMatch && paymentMatch;
+            });
+
+            filteredSales.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(s => {
+                const totalReturned = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.selectedPrice, 0); // Use selectedPrice
+                const finalTotal = s.total - totalReturned;
+                const status = totalReturned > 0 ? (finalTotal > 0 ? 'مرتجع جزئي' : 'مرتجع كلي') : 'مكتملة';
+                const badgeColor = status === 'مرتجع جزئي' ? 'warning' : status === 'مرتجع كلي' ? 'danger' : 'success';
+                 table.innerHTML += `<tr>
+                    <td>${s.id.substr(-6)}</td><td>${s.date}</td><td>${s.customerName}</td><td>${formatCurrency(finalTotal)}</td>
+                    <td>${s.paymentType === 'debt' ? 'دين' : 'نقدي'}</td>
+                    <td><span class="badge bg-${badgeColor}">${status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-primary view-invoice-btn" data-id="${s.id}"><i class="bi bi-eye-fill"></i></button>
+                        <button class="btn btn-sm btn-success export-single-invoice-btn" data-id="${s.id}"><i class="bi bi-file-earmark-excel-fill"></i> تصدير</button>
+                    </td></tr>`;
+            });
+        };
+
+        const renderExpenses = () => {
+            const table = document.getElementById('expensesTable');
+            table.innerHTML = '';
+            state.expenses.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(e => {
+                table.innerHTML += `<tr>
+                    <td>${e.date}</td><td>${e.type}</td><td>${formatCurrency(e.amount)}</td><td>${e.notes || ''}</td>
+                    <td><button class="btn btn-sm btn-danger delete-btn" data-type="expenses" data-id="${e.id}"><i class="bi bi-trash-fill"></i></button></td></tr>`;
+            });
+        };
+
+        // Function to update only the total of the invoice
+        const updateInvoiceTotal = () => {
+            const totalSpan = document.getElementById('pos-total');
+            const discount = parseFloat(document.getElementById('invoiceDiscount').value) || 0;
+            let currentTotal = invoiceItems.reduce((sum, item) => sum + (item.selectedPrice * item.quantity), 0);
+            totalSpan.textContent = formatCurrency(currentTotal - discount);
+        };
+
+        // Modified renderInvoice to build the table and then call updateInvoiceTotal
+        const renderInvoice = () => {
+            const body = document.getElementById('pos-invoice-items');
+            body.innerHTML = ''; // Clear existing rows
+            invoiceItems.forEach((item, index) => {
+                const itemTotal = item.selectedPrice * item.quantity;
+                // Display product name with notes in the invoice table
+                const productNameWithNotes = `${item.name}${item.notes ? ' (' + item.notes + ')' : ''}`;
+                body.innerHTML += `<tr>
+                    <td>${productNameWithNotes}</td>
+                    <td><input type="number" step="0.01" class="form-control form-control-sm pos-item-qty-input" data-index="${index}" value="${item.quantity.toFixed(2)}" style="width: 80px;"></td>
+                    <td>${item.saleType === 'retail' ? 'مفرق' : 'جملة'}</td>
+                    <td><input type="number" step="0.01" class="form-control form-control-sm pos-item-price-input" data-index="${index}" value="${item.selectedPrice.toFixed(2)}" style="width: 80px;"></td>
+                    <td>${formatCurrency(itemTotal)}</td>
+                    <td><button class="btn btn-sm btn-danger remove-invoice-item" data-index="${index}"><i class="bi bi-x-circle"></i></button></td></tr>`;
+            });
+            updateInvoiceTotal(); // Call to update the total after rendering items
+        };
+        
+        const populateDropdowns = () => {
+            const supplierSelect = document.getElementById('purchaseSupplier');
+            const purchaseFilterSupplier = document.getElementById('purchaseFilterSupplier');
+            supplierSelect.innerHTML = '<option value="">-- لا يوجد --</option>';
+            purchaseFilterSupplier.innerHTML = '<option value="all">الكل</option>';
+            state.suppliers.forEach(s => {
+                const option = `<option value="${s.id}">${s.name}</option>`;
+                supplierSelect.innerHTML += option;
+                purchaseFilterSupplier.innerHTML += option;
+            });
+            
+            const customerSelect = document.getElementById('pos-customer');
+            const invoiceCustomerFilter = document.getElementById('invoiceFilterCustomer');
+            customerSelect.innerHTML = '<option value="cash_customer" selected>زبون نقدي</option>';
+            invoiceCustomerFilter.innerHTML = '<option value="all" selected>كل الزبائن</option>';
+            state.customers.forEach(c => {
+                const option = `<option value="${c.id}">${c.name}</option>`;
+                customerSelect.innerHTML += option;
+                invoiceCustomerFilter.innerHTML += option;
+            });
+            
+            const materialList = document.getElementById('rawMaterialDataList');
+            const materialListFilter = document.getElementById('rawMaterialDataListFilter');
+            materialList.innerHTML = '';
+            materialListFilter.innerHTML = '';
+            state.rawMaterials.forEach(m => {
+                materialList.innerHTML += `<option value="${m.name}">`;
+                materialListFilter.innerHTML += `<option value="${m.name}">`;
+            });
+        };
+
+        // --- DATA MANIPULATION & LISTENERS ---
+        document.getElementById('addPurchaseForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const form = e.target;
+            const materialName = form.purchaseMaterialName.value;
+            const quantity = parseFloat(form.purchaseQuantity.value);
+            const cost = parseFloat(form.purchaseCost.value);
+            const supplierId = form.purchaseSupplier.value;
+            const paymentType = form.purchasePaymentType.value;
+            const date = form.purchaseDate.value;
+
+            const purchase = {
+                id: db.id(), date, materialName, quantity, cost, totalCost: quantity * cost,
+                supplierId, supplierName: supplierId ? state.suppliers.find(s => s.id === supplierId).name : null,
+                paymentType
+            };
+            await db.add('purchases', purchase);
+            state.purchases.push(purchase);
+
+            let material = state.rawMaterials.find(m => m.name === materialName);
+            if (material) {
+                const oldTotalCost = material.cost * material.stock;
+                const newTotalStock = material.stock + quantity;
+                material.cost = (oldTotalCost + purchase.totalCost) / newTotalStock;
+                material.stock = newTotalStock;
+                await db.update('rawMaterials', material);
+            } else {
+                material = { id: db.id(), name: materialName, cost, stock: quantity };
+                await db.add('rawMaterials', material);
+                state.rawMaterials.push(material);
+            }
+
+            if (supplierId && paymentType === 'debt') {
+                const supplier = state.suppliers.find(s => s.id === supplierId);
+                supplier.transactions.push({ id: db.id(), date, type: 'purchase', amount: purchase.totalCost, notes: `شراء ${materialName}` });
+                supplier.debt = supplier.transactions.reduce((total, t) => total + (t.type === 'purchase' ? t.amount : -t.amount), 0);
+                await db.update('suppliers', supplier);
+            }
+
+            renderAll();
+            bootstrap.Modal.getInstance(form.closest('.modal')).hide();
+        });
+
+        document.getElementById('editPurchaseForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const form = e.target;
+            const purchaseId = form.editPurchaseId.value;
+            const newDate = form.editPurchaseDate.value;
+            const newQuantity = parseFloat(form.editPurchaseQuantity.value);
+            const newCost = parseFloat(form.editPurchaseCost.value);
+            const newPaymentType = form.editPurchasePaymentType.value;
+
+            const originalPurchase = state.purchases.find(p => p.id === purchaseId);
+            if (!originalPurchase) {
+                showMessage('خطأ: لم يتم العثور على عملية الشراء الأصلية.');
+                return;
+            }
+
+            const oldQuantity = originalPurchase.quantity;
+            const oldCost = originalPurchase.cost;
+            const oldTotalCost = originalPurchase.totalCost;
+            const oldPaymentType = originalPurchase.paymentType;
+            const oldSupplierId = originalPurchase.supplierId;
+
+            const newTotalCost = newQuantity * newCost;
+
+            // Update raw material stock and cost
+            const material = state.rawMaterials.find(m => m.name === originalPurchase.materialName);
+            if (material) {
+                // Calculate current material value and stock excluding the original purchase
+                const valueWithoutOriginalPurchase = (material.stock * material.cost) - (oldQuantity * oldCost);
+                const stockWithoutOriginalPurchase = material.stock - oldQuantity;
+
+                // Add the new purchase's impact
+                const newMaterialValueAfterUpdate = valueWithoutOriginalPurchase + (newQuantity * newCost);
+                const newMaterialStockAfterUpdate = stockWithoutOriginalPurchase + newQuantity;
+
+                if (newMaterialStockAfterUpdate < 0) {
+                     showMessage('الكمية المتبقية من المادة الخام ستصبح سالبة بعد هذا التعديل. يرجى التحقق من الكميات.');
+                     return;
+                }
+
+                material.stock = newMaterialStockAfterUpdate;
+                material.cost = newMaterialStockAfterUpdate > 0 ? newMaterialValueAfterUpdate / newMaterialStockAfterUpdate : 0;
+                await db.update('rawMaterials', material);
+            } else {
+                showMessage('خطأ: لم يتم العثور على المادة الخام المرتبطة بعملية الشراء.');
+                return;
+            }
+
+            // Update supplier debt if applicable
+            if (oldSupplierId) {
+                const supplier = state.suppliers.find(s => s.id === oldSupplierId);
+                if (supplier) {
+                    // Remove the old transaction for this purchase
+                    supplier.transactions = supplier.transactions.filter(t => !(t.id === purchaseId && t.type === 'purchase'));
+
+                    // Add new transaction if the new payment type is debt
+                    if (newPaymentType === 'debt') {
+                        supplier.transactions.push({ id: purchaseId, date: newDate, type: 'purchase', amount: newTotalCost, notes: `شراء معدل لـ ${originalPurchase.materialName}` });
+                    }
+                    
+                    // Recalculate supplier debt from scratch based on current transactions
+                    supplier.debt = supplier.transactions.reduce((total, t) => total + t.amount, 0);
+                    await db.update('suppliers', supplier);
+                }
+            }
+
+            // Update the purchase object in state
+            originalPurchase.date = newDate;
+            originalPurchase.quantity = newQuantity;
+            originalPurchase.cost = newCost;
+            originalPurchase.totalCost = newTotalCost;
+            originalPurchase.paymentType = newPaymentType;
+            await db.update('purchases', originalPurchase);
+
+            renderAll();
+            bootstrap.Modal.getInstance(form.closest('.modal')).hide();
+            showMessage('تم تعديل عملية الشراء بنجاح!');
+        });
+
+
+        document.getElementById('editRawMaterialForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const m = state.rawMaterials.find(i => i.id === e.target.editRawMaterialId.value);
+            if (m) {
+                m.name = e.target.editRawMaterialName.value;
+                await db.update('rawMaterials', m);
+            }
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+        document.getElementById('editProductForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const p = state.products.find(i => i.id === e.target.editProductId.value);
+            if (p) {
+                p.name = e.target.editProductName.value;
+                p.retailPrice = parseFloat(e.target.editProductRetailPrice.value); // Update retail price
+                p.wholesalePrice = parseFloat(e.target.editProductWholesalePrice.value); // Update wholesale price
+                await db.update('products', p);
+            }
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+        document.getElementById('addCustomerForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const newCustomer = { id: db.id(), name: e.target.customerName.value, phone: e.target.customerPhone.value, debt: 0, transactions: [] };
+            await db.add('customers', newCustomer);
+            state.customers.push(newCustomer);
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+        document.getElementById('editCustomerForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const c = state.customers.find(i => i.id === e.target.editCustomerId.value);
+            if (c) {
+                c.name = e.target.editCustomerName.value;
+                c.phone = e.target.editCustomerPhone.value;
+                await db.update('customers', c);
+            }
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+        document.getElementById('addSupplierForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const initialDebt = parseFloat(e.target.supplierDebt.value) || 0;
+            const newSupplier = { id: db.id(), name: e.target.supplierName.value, phone: e.target.supplierPhone.value, debt: initialDebt, transactions: [] };
+            if (initialDebt > 0) {
+                newSupplier.transactions.push({ id: db.id(), date: new Date().toISOString().split('T')[0], type: 'purchase', amount: initialDebt, notes: 'دين افتتاحي' });
+            }
+            await db.add('suppliers', newSupplier);
+            state.suppliers.push(newSupplier);
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+         document.getElementById('editSupplierForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const s = state.suppliers.find(i => i.id === e.target.editSupplierId.value);
+            if (s) {
+                s.name = e.target.editSupplierName.value;
+                s.phone = e.target.editSupplierPhone.value;
+                await db.update('suppliers', s);
+            }
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+        document.getElementById('manageSupplierDebtForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const supplierId = e.target.manageSupplierId.value;
+            const supplier = state.suppliers.find(s => s.id === supplierId);
+            const amount = parseFloat(e.target.supplierTransactionAmount.value);
+            const type = e.target.supplierTransactionType.value;
+
+            if (isNaN(amount) || amount <= 0) return showMessage('مبلغ غير صالح');
+
+            supplier.transactions.push({ id: db.id(), date: new Date().toISOString().split('T')[0], type, amount: type === 'purchase' ? amount : -amount });
+            supplier.debt = supplier.transactions.reduce((total, t) => total + t.amount, 0);
+
+            await db.update('suppliers', supplier);
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+        document.getElementById('manageCustomerDebtForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const customerId = e.target.manageCustomerId.value;
+            const customer = state.customers.find(c => c.id === customerId);
+            const amount = parseFloat(e.target.customerTransactionAmount.value);
+            const type = e.target.customerTransactionType.value;
+
+            if (isNaN(amount) || amount <= 0) return showMessage('مبلغ غير صالح');
+
+            customer.transactions.push({ id: db.id(), date: new Date().toISOString().split('T')[0], type, amount: type === 'sale' ? amount : -amount });
+            customer.debt = customer.transactions.reduce((total, t) => total + t.amount, 0);
+            
+            await db.update('customers', customer);
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+        document.getElementById('addExpenseForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const newExpense = { id: db.id(), date: e.target.expenseDate.value, type: e.target.expenseType.value, amount: parseFloat(e.target.expenseAmount.value), notes: e.target.expenseNotes.value };
+            await db.add('expenses', newExpense);
+            state.expenses.push(newExpense);
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+
+        document.querySelector('.content').addEventListener('click', async e => {
+            const btn = e.target.closest('button');
+            if(!btn) return;
+            const {id, type} = btn.dataset;
+
+            if(btn.classList.contains('delete-btn')) {
+                showConfirm('هل أنت متأكد من حذف هذا العنصر؟', async (result) => {
+                    if (result) {
+                        await db.delete(type, id);
+                        state[type] = state[type].filter(item => item.id !== id);
+                        renderAll();
+                    }
+                });
+            }
+            if(btn.classList.contains('edit-raw-btn')) {
+                const m = state.rawMaterials.find(i => i.id === id);
+                const form = document.getElementById('editRawMaterialForm');
+                form.editRawMaterialId.value = m.id;
+                form.editRawMaterialName.value = m.name;
+                new bootstrap.Modal('#editRawMaterialModal').show();
+            }
+            if(btn.classList.contains('edit-purchase-btn')) { // Added for edit purchase
+                const p = state.purchases.find(i => i.id === id);
+                if (p) {
+                    const form = document.getElementById('editPurchaseForm');
+                    form.editPurchaseId.value = p.id;
+                    form.editPurchaseDate.value = p.date;
+                    form.editPurchaseMaterialName.value = p.materialName; // Material name is readonly
+                    form.editPurchaseQuantity.value = p.quantity;
+                    form.editPurchaseCost.value = p.cost;
+                    // Set payment type radio button
+                    if (p.paymentType === 'cash') {
+                        form.editPurchaseCash.checked = true;
+                    } else {
+                        form.editPurchaseDebt.checked = true;
+                    }
+                    // Supplier dropdown is disabled for editing
+                    const editPurchaseSupplierSelect = document.getElementById('editPurchaseSupplier');
+                    editPurchaseSupplierSelect.innerHTML = '<option value="">-- لا يوجد --</option>'; // Clear existing options
+                    if (p.supplierId) {
+                        const supplier = state.suppliers.find(s => s.id === p.supplierId);
+                        if (supplier) {
+                            editPurchaseSupplierSelect.innerHTML += `<option value="${supplier.id}" selected>${supplier.name}</option>`;
+                        }
+                    }
+                    new bootstrap.Modal('#editPurchaseModal').show();
+                }
+            }
+            if(btn.classList.contains('edit-prod-btn')) {
+                const p = state.products.find(i => i.id === id);
+                const form = document.getElementById('editProductForm');
+                form.dataset.cost = p.cost;
+                form.editProductId.value = p.id;
+                form.editProductName.value = p.name;
+                form.editProductRetailPrice.value = p.retailPrice; // Set retail price
+                form.editProductWholesalePrice.value = p.wholesalePrice; // Set wholesale price
+                form.editProductPercentage.value = ''; // Clear percentage
+                document.getElementById('editProductCost').textContent = formatCurrency(p.cost);
+                document.getElementById('editProductStock').textContent = `${p.stock.toFixed(2)} كغ`;
+                updateProfitPreview();
+                new bootstrap.Modal('#editProductModal').show();
+            }
+            if(btn.classList.contains('process-btn')) {
+                 const m = state.rawMaterials.find(i => i.id === id);
+                 document.getElementById('processMaterialId').value = m.id;
+                 document.getElementById('processMaterialName').textContent = m.name;
+                 document.getElementById('processMaterialForm').reset();
+                 document.getElementById('changePercentage').style.display = 'none';
+                 // Set initial notes value to empty string
+                 document.getElementById('roastingNotes').value = ''; 
+                 new bootstrap.Modal('#processMaterialModal').show();
+            }
+            if(btn.classList.contains('view-invoice-btn')) {
+                const sale = state.sales.find(s => s.id === id);
+                const modalBody = document.getElementById('invoiceDetailsBody');
+                const totalReturned = sale.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.selectedPrice, 0); // Use selectedPrice
+                let itemsHtml = sale.items.map(item => {
+                    const remainingQty = item.quantity - (item.returnedQuantity || 0);
+                    const productNameWithNotes = `${item.name}${item.notes ? ' (' + item.notes + ')' : ''}`;
+                    return `<tr>
+                        <td>${productNameWithNotes}</td><td>${item.quantity.toFixed(2)}</td><td>${(item.returnedQuantity || 0).toFixed(2)}</td>
+                        <td>${remainingQty.toFixed(2)}</td><td>${formatCurrency(item.selectedPrice)}</td><td>${formatCurrency(remainingQty * item.selectedPrice)}</td>
+                        <td>${remainingQty > 0 ? `<button class="btn btn-sm btn-warning return-item-btn" data-sale-id="${sale.id}" data-item-id="${item.id}">إرجاع</button>` : `<span class="badge bg-secondary">تم الإرجاع</span>`}</td></tr>`;
+                }).join('');
+                modalBody.innerHTML = `<p><strong>الزبون:</strong> ${sale.customerName}</p><p><strong>تاريخ:</strong> ${sale.date}</p><p><strong>الإجمالي:</strong> ${formatCurrency(sale.total - totalReturned)}</p>
+                    <table class="table"><thead><tr><th>الصنف</th><th>الكمية</th><th>مرتجع</th><th>المتبقي</th><th>السعر</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${itemsHtml}</tbody></table>`;
+                new bootstrap.Modal('#invoiceDetailsModal').show();
+            }
+            if(btn.classList.contains('manage-customer-debt-btn')) {
+                const c = state.customers.find(i => i.id === id);
+                document.getElementById('customerDetailsTitle').textContent = `إدارة دين الزبون: ${c.name}`;
+                document.getElementById('manageCustomerId').value = c.id;
+                const tableBody = document.getElementById('customerTransactionsTable');
+                tableBody.innerHTML = '';
+                c.transactions.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(t => {
+                    tableBody.innerHTML += `<tr>
+                        <td>${new Date(t.date).toLocaleDateString('ar-SY')}</td>
+                        <td>${t.type === 'sale' ? 'دين' : 'دفعة'}</td>
+                        <td class="text-${t.amount > 0 ? 'danger' : 'success'}">${formatCurrency(Math.abs(t.amount))}</td>
+                    </tr>`;
+                });
+                new bootstrap.Modal('#customerDetailsModal').show();
+            }
+             if(btn.classList.contains('edit-supplier-btn')) {
+                const s = state.suppliers.find(i => i.id === id);
+                const form = document.getElementById('editSupplierForm');
+                form.editSupplierId.value = s.id;
+                form.editSupplierName.value = s.name;
+                form.editSupplierPhone.value = s.phone;
+                new bootstrap.Modal('#editSupplierModal').show();
+            }
+            if(btn.classList.contains('manage-supplier-debt-btn')) {
+                const s = state.suppliers.find(i => i.id === id);
+                document.getElementById('manageSupplierDebtTitle').textContent = `إدارة دين المورد: ${s.name}`;
+                document.getElementById('manageSupplierId').value = s.id;
+                const tableBody = document.getElementById('supplierTransactionsTable');
+                tableBody.innerHTML = '';
+                s.transactions.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(t => {
+                    tableBody.innerHTML += `<tr>
+                        <td>${new Date(t.date).toLocaleDateString('ar-SY')}</td>
+                        <td>${t.type === 'purchase' ? 'شراء' : 'دفعة'}</td>
+                        <td class="text-${t.amount > 0 ? 'danger' : 'success'}">${formatCurrency(Math.abs(t.amount))}</td>
+                    </tr>`;
+                });
+                new bootstrap.Modal('#manageSupplierDebtModal').show();
+            }
+            if(btn.classList.contains('edit-customer-btn')) {
+                const c = state.customers.find(i => i.id === id);
+                const form = document.getElementById('editCustomerForm');
+                form.editCustomerId.value = c.id;
+                form.editCustomerName.value = c.name;
+                form.editCustomerPhone.value = c.phone;
+                new bootstrap.Modal('#editCustomerModal').show();
+            }
+            if(btn.classList.contains('export-single-invoice-btn')) {
+                exportSingleInvoiceToExcel(id);
+            }
+        });
+
+        document.getElementById('processMaterialForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const rawId = e.target.processMaterialId.value;
+            const wBefore = parseFloat(e.target.processWeightBefore.value);
+            const wAfter = parseFloat(e.target.processWeightAfter.value);
+            const rCost = parseFloat(e.target.roastingCost.value) || 0;
+            const roastingNotes = e.target.roastingNotes.value.trim(); // Get the notes
+
+            const rawMaterial = state.rawMaterials.find(m => m.id === rawId);
+            if(rawMaterial.stock < wBefore) { return showMessage("الكمية المطلوبة للتحميص أكبر من المخزون المتاح."); }
+            
+            const changePercent = ((wAfter - wBefore) / wBefore) * 100;
+            const finalCostPerKg = ((rawMaterial.cost * wBefore) + rCost) / wAfter;
+            
+            rawMaterial.stock -= wBefore;
+            await db.update('rawMaterials', rawMaterial);
+            
+            // Find product based on rawMaterialId AND notes
+            let product = state.products.find(p => p.rawMaterialId === rawId && (p.notes || '') === roastingNotes);
+
+            if(product) {
+                // If product with same raw material and notes exists, update it
+                const oldTotalCost = product.cost * product.stock;
+                const newBatchCost = finalCostPerKg * wAfter;
+                product.stock += wAfter;
+                product.cost = (oldTotalCost + newBatchCost) / product.stock;
+                await db.update('products', product);
+            } else {
+                // If no such product exists, create a new one
+                product = { 
+                    id: db.id(), 
+                    rawMaterialId: rawId, 
+                    name: rawMaterial.name, 
+                    cost: finalCostPerKg, 
+                    stock: wAfter, 
+                    retailPrice: 0, 
+                    wholesalePrice: 0,
+                    notes: roastingNotes // Store the notes with the product
+                };
+                await db.add('products', product);
+                state.products.push(product);
+            }
+
+            const history = { 
+                id: db.id(), 
+                date: new Date().toISOString(), 
+                rawMaterialName: rawMaterial.name, 
+                weightBefore: wBefore, 
+                weightAfter: wAfter, 
+                roastingCost: rCost, 
+                change: changePercent, 
+                finalCostPerKg,
+                notes: roastingNotes // Store notes in roasting history
+            };
+            await db.add('roastingHistory', history);
+            state.roastingHistory.push(history);
+            
+            renderAll();
+            bootstrap.Modal.getInstance(e.target.closest('.modal')).hide();
+        });
+
+        function updateChangePreview() {
+            const wBefore = parseFloat(document.getElementById('processWeightBefore').value) || 0;
+            const wAfter = parseFloat(document.getElementById('processWeightAfter').value) || 0;
+            const changeDiv = document.getElementById('changePercentage');
+            if (wBefore > 0 && wAfter > 0) {
+                const change = ((wAfter - wBefore) / wBefore) * 100;
+                changeDiv.className = `alert ${change >= 0 ? 'alert-success' : 'alert-danger'}`;
+                changeDiv.textContent = `${change >= 0 ? 'زيادة' : 'فقد'}: ${Math.abs(change).toFixed(2)}%`;
+                changeDiv.style.display = 'block';
+            } else {
+                changeDiv.style.display = 'none';
+            }
+        }
+        document.getElementById('processWeightBefore').addEventListener('input', updateChangePreview);
+        document.getElementById('processWeightAfter').addEventListener('input', updateChangePreview);
+
+        document.getElementById('invoiceDetailsBody').addEventListener('click', async e => {
+            const btn = e.target.closest('.return-item-btn');
+            if(!btn) return;
+            const { saleId, itemId } = btn.dataset;
+            const sale = state.sales.find(s => s.id === saleId);
+            const item = sale.items.find(i => i.id === itemId);
+            const remainingQty = item.quantity - (item.returnedQuantity || 0);
+            
+            const productNameWithNotes = `${item.name}${item.notes ? ' (' + item.notes + ')' : ''}`;
+
+            showConfirm(`أدخل الكمية المرتجعة من ${productNameWithNotes} (المتاح: ${remainingQty.toFixed(2)} كغ)`, async (result) => {
+                if (result) {
+                    const qtyText = prompt(`أدخل الكمية المرتجعة من ${productNameWithNotes} (المتاح: ${remainingQty.toFixed(2)} كغ)`); // Re-prompt here as prompt is needed for input
+                    if (qtyText === null) return; // User cancelled prompt
+                    const qty = parseFloat(qtyText);
+
+                    if(isNaN(qty) || qty <= 0 || qty > remainingQty) { return showMessage('كمية غير صالحة.'); }
+                    
+                    // Find the exact product based on its ID (which now implicitly includes notes)
+                    const product = state.products.find(p => p.id === item.id);
+                    if(product) {
+                        product.stock += qty;
+                        await db.update('products', product);
+                    }
+
+                    if(sale.paymentType === 'debt' && sale.customerId !== 'cash_customer') {
+                        const customer = state.customers.find(c => c.id === sale.customerId);
+                        if(customer) {
+                            const returnAmount = qty * item.selectedPrice; // Use selectedPrice for return calculation
+                            customer.transactions.push({ id: db.id(), date: new Date().toISOString(), type: 'return', amount: -returnAmount, notes: `إرجاع ${productNameWithNotes}` });
+                            customer.debt = customer.transactions.reduce((total, t) => total + t.amount, 0);
+                            await db.update('customers', customer);
+                        }
+                    }
+                    item.returnedQuantity = (item.returnedQuantity || 0) + qty;
+                    await db.update('sales', sale);
+                    renderAll();
+                    bootstrap.Modal.getInstance(document.getElementById('invoiceDetailsModal')).hide();
+                    showMessage('تم تسجيل المرتجع بنجاح.');
+                }
+            });
+        });
+        
+        document.getElementById('pos-items').addEventListener('click', e => {
+            const card = e.target.closest('.pos-product-card');
+            if(!card) return;
+            const product = state.products.find(p => p.id === card.dataset.id);
+            const saleType = document.querySelector('input[name="saleType"]:checked').value;
+            const priceToUse = saleType === 'wholesale' ? product.wholesalePrice : product.retailPrice;
+
+            const productNameWithNotes = `${product.name}${product.notes ? ' (' + product.notes + ')' : ''}`;
+            const qtyText = prompt(`أدخل الكمية بالكيلو لـ ${productNameWithNotes}:`, "1");
+            if (qtyText === null) return;
+            const qty = parseFloat(qtyText);
+            if(isNaN(qty) || qty <= 0 || qty > product.stock) { return showMessage('كمية غير صالحة أو أكبر من المخزون.'); }
+            
+            invoiceItems.push({ ...product, quantity: qty, selectedPrice: priceToUse, notes: product.notes, saleType: saleType }); // Store selectedPrice and notes
+            renderInvoice(); // Re-render the invoice table
+        });
+
+        document.getElementById('pos-invoice-items').addEventListener('input', e => {
+            const target = e.target;
+            const index = parseInt(target.dataset.index);
+            if (target.classList.contains('pos-item-qty-input')) {
+                const newQty = parseFloat(target.value);
+                if (!isNaN(newQty) && newQty >= 0) {
+                    const originalProduct = state.products.find(p => p.id === invoiceItems[index].id);
+                    const currentItemQtyInInvoice = invoiceItems[index].quantity;
+                    const stockAfterCurrentInvoice = originalProduct.stock + currentItemQtyInInvoice;
+
+                    if (newQty <= stockAfterCurrentInvoice) {
+                        invoiceItems[index].quantity = newQty;
+                    } else {
+                        showMessage(`الكمية المطلوبة (${newQty.toFixed(2)} كغ) تتجاوز المخزون المتاح (${stockAfterCurrentInvoice.toFixed(2)} كغ).`);
+                        target.value = currentItemQtyInInvoice.toFixed(2); // Revert to previous valid quantity
+                        invoiceItems[index].quantity = currentItemQtyInInvoice; // Ensure internal state matches UI
+                    }
+                } else {
+                    invoiceItems[index].quantity = 0; // Set to 0 if invalid input
+                }
+            } else if (target.classList.contains('pos-item-price-input')) {
+                const newPrice = parseFloat(target.value);
+                if (!isNaN(newPrice) && newPrice >= 0) {
+                    invoiceItems[index].selectedPrice = newPrice;
+                } else {
+                    invoiceItems[index].selectedPrice = 0; // Set to 0 if invalid input
+                }
+            }
+            updateInvoiceTotal(); // Only update the total, do not re-render the entire table body
+        });
+
+
+        document.getElementById('pos-invoice-items').addEventListener('click', e => {
+            const btn = e.target.closest('.remove-invoice-item');
+            if(btn) { invoiceItems.splice(parseInt(btn.dataset.index), 1); renderInvoice(); } // Re-render after removal
+        });
+
+        document.getElementById('invoiceDiscount').addEventListener('input', updateInvoiceTotal); // Update total on discount change
+
+        // Event listeners for sale type change
+        document.getElementById('saleTypeRetail').addEventListener('change', () => {
+            invoiceItems = []; // Clear invoice items as prices will change
+            renderInvoice(); // Clear and re-render invoice
+            renderProducts(); // Re-render product cards with retail prices
+        });
+        document.getElementById('saleTypeWholesale').addEventListener('change', () => {
+            invoiceItems = []; // Clear invoice items as prices will change
+            renderInvoice(); // Clear and re-render invoice
+            renderProducts(); // Re-render product cards with wholesale prices
+        });
+
+        let currentSaleIdForExport = null; // To store sale ID for the confirmation modal
+
+        document.getElementById('complete-sale-btn').addEventListener('click', async () => {
+            if(invoiceItems.length === 0) return showMessage("الفاتورة فارغة!");
+            const customerId = document.getElementById('pos-customer').value;
+            const paymentType = document.querySelector('input[name="paymentType"]:checked').value;
+            const saleType = document.querySelector('input[name="saleType"]:checked').value; // Get sale type
+            const date = document.getElementById('pos-date').value;
+            const discount = parseFloat(document.getElementById('invoiceDiscount').value) || 0;
+
+            let subTotal = invoiceItems.reduce((sum, item) => sum + (item.selectedPrice * item.quantity), 0); // Use selectedPrice
+            let total = subTotal - discount;
+            if (total < 0) total = 0; // Prevent negative total
+
+            if(paymentType === 'debt' && customerId === 'cash_customer') { return showMessage("لا يمكن تسجيل دين لـ 'زبون نقدي'."); }
+            
+            const saleId = db.id();
+            // Store notes with each item in the sale record
+            const newSale = { id: saleId, date, customerId, customerName: customerId === 'cash_customer' ? 'زبون نقدي' : state.customers.find(c=>c.id === customerId).name, items: invoiceItems.map(item => ({...item, notes: item.notes || ''})), subTotal, total, paymentType, saleType, discount }; 
+            await db.add('sales', newSale);
+            state.sales.push(newSale);
+
+            for(const item of invoiceItems) {
+                const product = state.products.find(p => p.id === item.id); // Find product by its unique ID (includes notes)
+                product.stock -= item.quantity;
+                await db.update('products', product);
+            }
+
+            if(paymentType === 'debt') { 
+                const customer = state.customers.find(c => c.id === customerId);
+                customer.transactions.push({ id: db.id(), date, type: 'sale', amount: total, notes: `فاتورة رقم ${saleId.substr(-6)}` });
+                customer.debt = customer.transactions.reduce((total, t) => total + t.amount, 0);
+                await db.update('customers', customer);
+            }
+            
+            // Store the saleId for potential export
+            currentSaleIdForExport = saleId;
+
+            // Show custom confirmation modal
+            const exportConfirmModal = new bootstrap.Modal(document.getElementById('exportInvoiceConfirmModal'));
+            exportConfirmModal.show();
+
+            invoiceItems = [];
+            document.getElementById('invoiceDiscount').value = 0; // Reset discount
+            document.getElementById('pos-date').value = new Date().toISOString().split('T')[0]; // Reset date
+            renderInvoice();
+            renderAll();
+        });
+
+        // Event listener for "نعم" button in custom export confirmation modal
+        document.getElementById('exportInvoiceYesBtn').addEventListener('click', () => {
+            if (currentSaleIdForExport) {
+                exportSingleInvoiceToExcel(currentSaleIdForExport);
+            }
+            const exportConfirmModal = bootstrap.Modal.getInstance(document.getElementById('exportInvoiceConfirmModal'));
+            exportConfirmModal.hide();
+            currentSaleIdForExport = null; // Clear the stored sale ID
+        });
+
+        // Event listener for "لا" button in custom export confirmation modal
+        document.getElementById('exportInvoiceNoBtn').addEventListener('click', () => {
+            const exportConfirmModal = bootstrap.Modal.getInstance(document.getElementById('exportInvoiceConfirmModal'));
+            exportConfirmModal.hide();
+            currentSaleIdForExport = null; // Clear the stored sale ID
+        });
+
+
+        // --- DASHBOARD & REPORTS ---
+        const updateDashboard = () => {
+            const customerDebt = state.customers.reduce((s,c) => s + (c.debt || 0), 0);
+            const supplierDebt = state.suppliers.reduce((s,c) => s + (c.debt || 0), 0);
+            const productInventoryValue = state.products.reduce((s,p) => s + (p.cost * p.stock), 0);
+            const rawMaterialInventoryValue = state.rawMaterials.reduce((s,m) => s + (m.cost * m.stock), 0); // New calculation for raw material value
+            
+            let totalRevenue = 0, totalCostOfGoods = 0;
+            state.sales.forEach(s => {
+                const returnedValue = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.selectedPrice, 0); // Use selectedPrice
+                const returnedCost = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.cost, 0);
+                totalRevenue += (s.subTotal - returnedValue - (s.discount || 0)); // Use subTotal and subtract discount
+                totalCostOfGoods += s.items.reduce((sum, i) => sum + (i.quantity * i.cost), 0) - returnedCost;
+            });
+            const totalExpenses = state.expenses.reduce((s,c) => s + c.amount, 0);
+            const netProfit = totalRevenue - totalCostOfGoods - totalExpenses;
+            
+            document.getElementById('dashboard-our-debt').textContent = formatCurrency(customerDebt);
+            document.getElementById('dashboard-their-debt').textContent = formatCurrency(supplierDebt);
+            document.getElementById('dashboard-net-profit').textContent = formatCurrency(netProfit);
+            document.getElementById('dashboard-inventory-value').textContent = formatCurrency(productInventoryValue);
+            document.getElementById('dashboard-raw-material-value').textContent = formatCurrency(rawMaterialInventoryValue); // Update new dashboard box
+            
+            renderDashboardSummaryTable(document.getElementById('summaryPeriodSelector').value);
+        };
+
+        const renderDashboardSummaryTable = (period) => {
+            const salesTableBody = document.getElementById('salesProfitSummaryTable');
+            const expensesTableBody = document.getElementById('expensesSummaryTable');
+            salesTableBody.innerHTML = '';
+            expensesTableBody.innerHTML = '';
+
+            document.getElementById('summary-sales-period-header').textContent = period === 'daily' ? 'اليوم' : 'الشهر';
+            document.getElementById('summary-expenses-period-header').textContent = period === 'daily' ? 'اليوم' : 'الشهر';
+            
+            const groups = {};
+            const getPeriodKey = (dStr) => period === 'daily' ? dStr : dStr.substring(0, 7);
+
+            state.sales.forEach(s => {
+                const key = getPeriodKey(s.date);
+                if (!groups[key]) groups[key] = { sales: 0, cost: 0, expenses: 0 };
+                const returnedValue = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.selectedPrice, 0); // Use selectedPrice
+                const returnedCost = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.cost, 0);
+                groups[key].sales += (s.subTotal - returnedValue - (s.discount || 0)); // Use subTotal and discount
+                groups[key].cost += s.items.reduce((sum, i) => sum + (i.quantity * i.cost), 0) - returnedCost;
+            });
+            state.expenses.forEach(e => {
+                const key = getPeriodKey(e.date);
+                if (!groups[key]) groups[key] = { sales: 0, cost: 0, expenses: 0 };
+                groups[key].expenses += e.amount;
+            });
+
+            Object.keys(groups).sort().reverse().forEach(key => {
+                const data = groups[key];
+                const grossProfit = data.sales - data.cost;
+                
+                if(data.sales > 0 || data.cost > 0) {
+                    salesTableBody.innerHTML += `<tr>
+                        <td>${key}</td>
+                        <td>${formatCurrency(data.sales)}</td>
+                        <td class="fw-bold text-${grossProfit >= 0 ? 'success' : 'danger'}">${formatCurrency(grossProfit)}</td>
+                    </tr>`;
+                }
+
+                if(data.expenses > 0) {
+                    expensesTableBody.innerHTML += `<tr>
+                        <td>${key}</td>
+                        <td>${formatCurrency(data.expenses)}</td>
+                    </tr>`;
+                }
+            });
+        };
+        document.getElementById('summaryPeriodSelector').addEventListener('change', (e) => renderDashboardSummaryTable(e.target.value));
+
+        // --- INITIALIZATION ---
+        const initializeApp = async () => {
+            await initDB();
+            for (const key of STORES) {
+                state[key] = await db.getAll(key);
+            }
+            
+            // Migration for older data structures
+            let customersNeedsUpdate = false;
+            state.customers.forEach(c => {
+                if(c.transactions === undefined) {
+                    c.transactions = [];
+                    if (c.debt > 0) c.transactions.push({ id: db.id(), date: new Date().toISOString().split('T')[0], type: 'sale', amount: c.debt, notes: 'دين افتتاحي' });
+                    customersNeedsUpdate = true;
+                }
+            });
+            if(customersNeedsUpdate) await Promise.all(state.customers.map(c => db.update('customers', c)));
+
+            let productsNeedsUpdate = false;
+            state.products.forEach(p => {
+                if(p.retailPrice === undefined && p.price !== undefined) {
+                    p.retailPrice = p.price;
+                    p.wholesalePrice = p.price; // Initialize wholesale price to be same as retail
+                    delete p.price; // Remove old price field
+                    productsNeedsUpdate = true;
+                }
+                if(p.wholesalePrice === undefined) {
+                    p.wholesalePrice = p.retailPrice || p.price; // Ensure wholesale price exists
+                    productsNeedsUpdate = true;
+                }
+                // Migration for notes field in products
+                if (p.notes === undefined) {
+                    p.notes = ''; // Default to empty string
+                    productsNeedsUpdate = true;
+                }
+            });
+            if(productsNeedsUpdate) await Promise.all(state.products.map(p => db.update('products', p)));
+
+            let salesNeedsUpdate = false;
+            state.sales.forEach(s => {
+                if (s.subTotal === undefined) {
+                    s.subTotal = s.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                    s.total = s.subTotal; // Re-calculate total without discount initially
+                    s.discount = 0;
+                    s.saleType = 'retail'; // Default to retail
+                    salesNeedsUpdate = true;
+                }
+                s.items.forEach(item => {
+                    if (item.selectedPrice === undefined) {
+                        // Try to find the product's retail price from state.products or default to item.price
+                        const originalProduct = state.products.find(p => p.id === item.id);
+                        item.selectedPrice = originalProduct ? originalProduct.retailPrice : item.price;
+                        salesNeedsUpdate = true;
+                    }
+                    // Migration for notes field in sale items
+                    if (item.notes === undefined) {
+                        const originalProduct = state.products.find(p => p.id === item.id);
+                        item.notes = originalProduct ? originalProduct.notes : ''; // Inherit notes from product or empty
+                        salesNeedsUpdate = true;
+                    }
+                    // Migration for saleType in sale items (needed for invoice display)
+                    if (item.saleType === undefined) {
+                        item.saleType = s.saleType; // Inherit from parent sale
+                        salesNeedsUpdate = true;
+                    }
+                });
+            });
+            if(salesNeedsUpdate) await Promise.all(state.sales.map(s => db.update('sales', s)));
+
+            // Migration for notes in roasting history
+            let roastingHistoryNeedsUpdate = false;
+            state.roastingHistory.forEach(h => {
+                if (h.notes === undefined) {
+                    h.notes = ''; // Default to empty string
+                    roastingHistoryNeedsUpdate = true;
+                }
+            });
+            if (roastingHistoryNeedsUpdate) await Promise.all(state.roastingHistory.map(h => db.update('roastingHistory', h)));
+
+
+            document.getElementById('pos-date').value = new Date().toISOString().split('T')[0];
+            renderAll();
+        };
+        
+        // --- Password Protection for Reset Data Button ---
+        const resetConfirmModal = new bootstrap.Modal(document.getElementById('resetConfirmModal'));
+        const resetPasswordInput = document.getElementById('resetPasswordInput');
+        const resetMessage = document.getElementById('resetMessage');
+        const confirmResetBtn = document.getElementById('confirmResetBtn');
+        const correctPassword = 'm8844'; // The specified password
+
+        document.getElementById('resetDataBtn').addEventListener('click', () => {
+            resetPasswordInput.value = ''; // Clear input on open
+            resetMessage.classList.add('d-none'); // Hide any previous messages
+            confirmResetBtn.disabled = false; // Enable button
+            resetConfirmModal.show();
+        });
+
+        confirmResetBtn.addEventListener('click', async () => {
+            const enteredPassword = resetPasswordInput.value;
+            if (enteredPassword === correctPassword) {
+                resetMessage.classList.remove('d-none', 'alert-danger');
+                resetMessage.classList.add('alert-success');
+                resetMessage.textContent = 'كلمة المرور صحيحة. جارٍ إعادة تعيين البيانات...';
+                confirmResetBtn.disabled = true; // Disable button to prevent multiple clicks
+                
+                await db.clearAll();
+                location.reload();
+            } else {
+                resetMessage.classList.remove('d-none', 'alert-success');
+                resetMessage.classList.add('alert-danger');
+                resetMessage.textContent = 'كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.';
+            }
+        });
+
+        // --- Generic Message and Confirmation Modals ---
+        const showMessage = (message, title = 'رسالة') => {
+            document.getElementById('messageModalLabel').textContent = title;
+            document.getElementById('messageModalBody').textContent = message;
+            const msgModal = new bootstrap.Modal(document.getElementById('messageModal'));
+            msgModal.show();
+        };
+
+        let confirmCallback = null; // Global variable to store the callback function
+
+        const showConfirm = (message, callback, title = 'تأكيد الإجراء') => {
+            document.getElementById('confirmActionModalLabel').textContent = title;
+            document.getElementById('confirmActionModalBody').textContent = message;
+            confirmCallback = callback; // Store the callback
+            const confModal = new bootstrap.Modal(document.getElementById('confirmActionModal'));
+            confModal.show();
+        };
+
+        document.getElementById('confirmActionYesBtn').addEventListener('click', () => {
+            if (confirmCallback) {
+                confirmCallback(true);
+            }
+            const confModal = bootstrap.Modal.getInstance(document.getElementById('confirmActionModal'));
+            confModal.hide();
+            confirmCallback = null; // Clear the callback
+        });
+
+        document.getElementById('confirmActionNoBtn').addEventListener('click', () => {
+            if (confirmCallback) {
+                confirmCallback(false);
+            }
+            const confModal = bootstrap.Modal.getInstance(document.getElementById('confirmActionModal'));
+            confModal.hide();
+            confirmCallback = null; // Clear the callback
+        });
+
+
+        // --- DYNAMIC LISTENERS FOR MODALS ---
+        const editProductPercentageInput = document.getElementById('editProductPercentage');
+        const editProductRetailPriceInput = document.getElementById('editProductRetailPrice');
+        const editProductForm = document.getElementById('editProductForm');
+        const editProductProfitSpan = document.getElementById('editProductProfit');
+
+        const updateProfitPreview = () => {
+            const cost = parseFloat(editProductForm.dataset.cost) || 0;
+            const retailPrice = parseFloat(editProductRetailPriceInput.value) || 0;
+            const profit = retailPrice - cost;
+            editProductProfitSpan.textContent = formatCurrency(profit);
+            editProductProfitSpan.className = `fw-bold text-${profit >= 0 ? 'success' : 'danger'}`;
+        };
+
+        editProductPercentageInput.addEventListener('input', () => {
+            const cost = parseFloat(editProductForm.dataset.cost) || 0;
+            const percentage = parseFloat(editProductPercentageInput.value) || 0;
+            if (cost > 0 && percentage >= 0) {
+                const newPrice = cost * (1 + (percentage / 100));
+                editProductRetailPriceInput.value = newPrice.toFixed(2);
+                updateProfitPreview();
+            }
+        });
+
+        editProductRetailPriceInput.addEventListener('input', () => {
+            editProductPercentageInput.value = '';
+            updateProfitPreview();
+        });
+        document.getElementById('editProductWholesalePrice').addEventListener('input', () => {
+             // No direct profit preview for wholesale, but ensure the form's profit preview is based on retail
+             updateProfitPreview();
+        });
+        
+        // Reports Logic
+        document.getElementById('generateSalesReport').addEventListener('click', () => {
+            const start = document.getElementById('salesReportStartDate').value;
+            const end = document.getElementById('salesReportEndDate').value;
+            const tableBody = document.getElementById('salesReportTableBody');
+            tableBody.innerHTML = '';
+            const filteredSales = state.sales.filter(s => (!start || s.date >= start) && (!end || s.date <= end));
+            filteredSales.sort((a,b) => a.date.localeCompare(b.date)).forEach(sale => {
+                sale.items.forEach(item => {
+                    const productNameWithNotes = `${item.name}${item.notes ? ' (' + item.notes + ')' : ''}`;
+                    tableBody.innerHTML += `<tr><td>${sale.date}</td><td>${sale.customerName}</td><td>${productNameWithNotes}</td><td>${item.quantity.toFixed(2)}</td><td>${formatCurrency(item.quantity * item.selectedPrice)}</td><td>${sale.paymentType === 'cash' ? 'نقدي' : 'دين'}</td></tr>`;
+                });
+            });
+        });
+
+        // Updated exportSalesReport
+        document.getElementById('exportSalesReport').addEventListener('click', () => {
+            const start = document.getElementById('salesReportStartDate').value;
+            const end = document.getElementById('salesReportEndDate').value;
+            const filteredSales = state.sales.filter(s => (!start || s.date >= start) && (!end || s.date <= end));
+            
+            const data = filteredSales.flatMap(s => s.items.map(i => ({
+                'التاريخ': s.date,
+                'الزبون': s.customerName,
+                'المنتج': `${i.name}${i.notes ? ' (' + i.notes + ')' : ''}`,
+                'الكمية': i.quantity,
+                'السعر/كغ': i.selectedPrice,
+                'الإجمالي': i.quantity * i.selectedPrice,
+                'طريقة الدفع': s.paymentType === 'cash' ? 'نقدي' : 'دين',
+                'نوع البيع': s.saleType,
+                'الخصم على الفاتورة': s.discount
+            })));
+
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "تقرير المبيعات");
+            XLSX.writeFile(workbook, `SalesReport_${start || 'All'}_${end || 'All'}.xlsx`);
+        });
+
+        document.getElementById('generatePurchasesReport').addEventListener('click', () => {
+            const start = document.getElementById('purchasesReportStartDate').value;
+            const end = document.getElementById('purchasesReportEndDate').value;
+            const tableBody = document.getElementById('purchasesReportTableBody');
+            tableBody.innerHTML = '';
+            const filtered = state.purchases.filter(p => (!start || p.date >= start) && (!end || p.date <= end));
+            filtered.sort((a,b) => a.date.localeCompare(b.date)).forEach(p => {
+                tableBody.innerHTML += `<tr><td>${p.date}</td><td>${p.materialName}</td><td>${p.supplierName || '-'}</td><td>${p.quantity.toFixed(2)}</td><td>${formatCurrency(p.totalCost)}</td><td>${p.paymentType === 'cash' ? 'نقدي' : 'دين'}</td></tr>`;
+            });
+        });
+
+        // Updated exportPurchasesReport
+        document.getElementById('exportPurchasesReport').addEventListener('click', () => {
+            const start = document.getElementById('purchasesReportStartDate').value;
+            const end = document.getElementById('purchasesReportEndDate').value;
+            const filtered = state.purchases.filter(p => (!start || p.date >= start) && (!end || p.date <= end));
+            
+            const data = filtered.map(p => ({
+                'التاريخ': p.date,
+                'المادة': p.materialName,
+                'المورد': p.supplierName || '-',
+                'الكمية (كغ)': p.quantity,
+                'تكلفة الكيلو الواحد': p.cost,
+                'التكلفة الإجمالية': p.totalCost,
+                'طريقة الدفع': p.paymentType === 'cash' ? 'نقدي' : 'دين'
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "تقرير المشتريات");
+            XLSX.writeFile(workbook, `PurchasesReport_${start || 'All'}_${end || 'All'}.xlsx`);
+        });
+
+
+        document.getElementById('generateProfitReport').addEventListener('click', () => {
+            const start = document.getElementById('profitReportStartDate').value;
+            const end = document.getElementById('profitReportEndDate').value;
+            const contentDiv = document.getElementById('profitReportContent');
+            const salesInRange = state.sales.filter(s => (!start || s.date >= start) && (!end || s.date <= end));
+            const expensesInRange = state.expenses.filter(e => (!start || e.date >= start) && (!end || e.date <= end));
+            let totalRevenue = 0, totalCostOfGoods = 0;
+            salesInRange.forEach(s => {
+                const returnedValue = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.selectedPrice, 0);
+                const returnedCost = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.cost, 0);
+                totalRevenue += (s.subTotal - returnedValue - (s.discount || 0));
+                totalCostOfGoods += s.items.reduce((sum, i) => sum + (i.quantity * i.cost), 0) - returnedCost;
+            });
+            const totalExpenses = expensesInRange.reduce((sum, e) => sum + e.amount, 0);
+            const grossProfit = totalRevenue - totalCostOfGoods;
+            const netProfit = grossProfit - totalExpenses;
+
+            contentDiv.innerHTML = `<div class="card"><div class="card-header">ملخص الأرباح للفترة من ${start || 'البداية'} إلى ${end || 'اليوم'}</div><ul class="list-group list-group-flush"><li class="list-group-item d-flex justify-content-between"><span>إجمالي المبيعات (الإيرادات)</span> <strong>${formatCurrency(totalRevenue)}</strong></li><li class="list-group-item d-flex justify-content-between"><span>(-) تكلفة البضاعة المباعة</span> <strong>${formatCurrency(totalCostOfGoods)}</strong></li><li class="list-group-item d-flex justify-content-between bg-light"><span>= إجمالي الربح</span> <h4>${formatCurrency(grossProfit)}</h4></li><li class="list-group-item d-flex justify-content-between"><span>(-) إجمالي المصروفات التشغيلية</span> <strong>${formatCurrency(totalExpenses)}</strong></li><li class="list-group-item d-flex justify-content-between bg-success text-white"><span>= صافي الربح</span> <h3>${formatCurrency(netProfit)}</h3></li></ul></div>`;
+            document.getElementById('exportProfitReport').disabled = false;
+        });
+
+        // Export Logic
+        document.getElementById('exportBackupBtn').addEventListener('click', async () => {
+            const backupData = {};
+            for (const storeName of STORES) {
+                backupData[storeName] = await db.getAll(storeName);
+            }
+            const jsonString = JSON.stringify(backupData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `roastery_backup_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('importBackupInput').addEventListener('change', (e) => {
+            document.getElementById('importBackupBtn').disabled = !e.target.files.length;
+        });
+
+        document.getElementById('importBackupBtn').addEventListener('click', () => {
+            const file = document.getElementById('importBackupInput').files[0];
+            if (!file) return showMessage('الرجاء اختيار ملف.');
+            
+            showConfirm('تحذير! سيتم حذف جميع البيانات الحالية واستبدالها ببيانات الملف. هل أنت متأكد؟', async (result) => {
+                if (result) {
+                    const reader = new FileReader();
+                    reader.onload = async (event) => {
+                        try {
+                            const backupData = JSON.parse(event.target.result);
+                            await db.clearAll();
+                            for (const storeName of STORES) {
+                                if (backupData[storeName]) {
+                                    const tx = dbConnection.transaction(storeName, 'readwrite');
+                                    const store = tx.objectStore(storeName);
+                                    for (const item of backupData[storeName]) {
+                                        store.put(item);
+                                    }
+                                }
+                            }
+                            showMessage('تم استيراد البيانات بنجاح! سيتم إعادة تحميل الصفحة.');
+                            location.reload();
+                        } catch (error) {
+                            showMessage('حدث خطأ أثناء قراءة الملف. تأكد من أنه ملف نسخة احتياطية صالح.');
+                            console.error(error);
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            });
+        });
+        
+        document.getElementById('exportInvoicesBtn').addEventListener('click', () => {
+            const data = state.sales.flatMap(s => s.items.map(i => ({
+                'رقم الفاتورة': s.id.substr(-6), 'التاريخ': s.date, 'الزبون': s.customerName, 'الدفع': s.paymentType,
+                'الصنف': i.name, 'الملاحظات': i.notes || '-', 'الكمية': i.quantity, 'السعر المحدد': i.selectedPrice, 'الإجمالي': i.quantity * i.selectedPrice,
+                'مرتجع': i.returnedQuantity || 0, 'نوع البيع': s.saleType, 'خصم الفاتورة': s.discount
+            })));
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "الفواتير المفصلة");
+            XLSX.writeFile(workbook, "InvoicesDetailed.xlsx");
+        });
+
+        document.getElementById('exportCustomersBtn').addEventListener('click', () => {
+            const data = state.customers.flatMap(c => c.transactions.map(t => ({
+                'الزبون': c.name, 'التاريخ': new Date(t.date).toLocaleDateString('ar-SY'),
+                'النوع': t.type, 'المبلغ': t.amount, 'ملاحظات': t.notes || ''
+            })));
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "حسابات الزبائن");
+            XLSX.writeFile(workbook, "CustomerAccounts.xlsx");
+        });
+
+        document.getElementById('exportSuppliersBtn').addEventListener('click', () => {
+            const data = state.suppliers.flatMap(s => s.transactions.map(t => ({
+                'المورد': s.name, 'التاريخ': new Date(t.date).toLocaleDateString('ar-SY'),
+                'النوع': t.type, 'المبلغ': t.amount, 'ملاحظات': t.notes || ''
+            })));
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "حسابات الموردين");
+            XLSX.writeFile(workbook, "SupplierAccounts.xlsx");
+        });
+
+        document.getElementById('exportInventoryBtn').addEventListener('click', () => {
+            const raw = state.rawMaterials.map(m => ({ 'النوع': 'مادة خام', 'الاسم': m.name, 'الكمية': m.stock, 'متوسط التكلفة': m.cost }));
+            const products = state.products.map(p => ({ 'النوع': 'منتج نهائي', 'الاسم': p.name, 'الملاحظات': p.notes || '-', 'الكمية': p.stock, 'متوسط التكلفة': p.cost, 'سعر المفرق': p.retailPrice, 'سعر الجملة': p.wholesalePrice }));
+            const worksheet = XLSX.utils.json_to_sheet([...raw, ...products]);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "المخزون");
+            XLSX.writeFile(workbook, "Inventory.xlsx");
+        });
+
+        document.getElementById('exportProcessingBtn').addEventListener('click', () => {
+            const data = state.roastingHistory.map(h => ({
+                'التاريخ': h.date, 'المادة الخام': h.rawMaterialName, 'الكمية قبل': h.weightBefore,
+                'الكمية بعد': h.weightAfter, 'تكلفة إضافية': h.roastingCost, 'نسبة التغير': h.change,
+                'التكلفة النهائية/كغ': h.finalCostPerKg, 'ملاحظات': h.notes || '-'
+            }));
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "سجل التحميص");
+            XLSX.writeFile(workbook, "RoastingHistory.xlsx");
+        });
+
+        document.getElementById('exportPurchasesBtn').addEventListener('click', () => {
+            const data = state.purchases.map(p => ({
+                'التاريخ': p.date, 'المادة': p.materialName, 'المورد': p.supplierName || '-',
+                'الكمية': p.quantity, 'تكلفة الكيلو': p.cost, 'التكلفة الإجمالية': p.totalCost,
+                'طريقة الدفع': p.paymentType
+            }));
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "المشتريات");
+            XLSX.writeFile(workbook, "Purchases.xlsx");
+        });
+
+        document.getElementById('exportReportsBtn').addEventListener('click', () => {
+            const salesData = state.sales.flatMap(s => s.items.map(i => ({'التاريخ': s.date, 'الزبون': s.customerName, 'الصنف': `${i.name}${i.notes ? ' (' + i.notes + ')' : ''}`, 'الكمية': i.quantity, 'الإجمالي': i.selectedPrice * i.quantity}))); // Use selectedPrice and notes
+            const purchasesData = state.purchases.map(p => ({'التاريخ': p.date, 'المادة': p.materialName, 'المورد': p.supplierName, 'الكمية': p.quantity, 'التكلفة': p.totalCost}));
+            
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salesData), "المبيعات");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(purchasesData), "المشتريات");
+            XLSX.writeFile(wb, "FinancialReports.xlsx");
+        });
+
+        // Add event listener for exportProfitReport button
+        document.getElementById('exportProfitReport').addEventListener('click', () => {
+            const start = document.getElementById('profitReportStartDate').value;
+            const end = document.getElementById('profitReportEndDate').value;
+            const salesInRange = state.sales.filter(s => (!start || s.date >= start) && (!end || s.date <= end));
+            const expensesInRange = state.expenses.filter(e => (!start || e.date >= start) && (!end || e.date <= end));
+            let totalRevenue = 0, totalCostOfGoods = 0;
+            salesInRange.forEach(s => {
+                const returnedValue = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.selectedPrice, 0);
+                const returnedCost = s.items.reduce((sum, i) => sum + (i.returnedQuantity || 0) * i.cost, 0);
+                totalRevenue += (s.subTotal - returnedValue - (s.discount || 0));
+                totalCostOfGoods += s.items.reduce((sum, i) => sum + (i.quantity * i.cost), 0) - returnedCost;
+            });
+            const totalExpenses = expensesInRange.reduce((sum, e) => sum + e.amount, 0);
+            const grossProfit = totalRevenue - totalCostOfGoods;
+            const netProfit = grossProfit - totalExpenses;
+
+            const reportData = [
+                {'البيان': 'إجمالي المبيعات (الإيرادات)', 'المبلغ': totalRevenue},
+                {'البيان': 'تكلفة البضاعة المباعة', 'المبلغ': totalCostOfGoods},
+                {'البيان': 'إجمالي الربح', 'المبلغ': grossProfit},
+                {'البيان': 'إجمالي المصروفات التشغيلية', 'المبلغ': totalExpenses},
+                {'البيان': 'صافي الربح', 'المبلغ': netProfit}
+            ];
+
+            const worksheet = XLSX.utils.json_to_sheet(reportData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "تقرير الأرباح");
+            XLSX.writeFile(workbook, `ProfitReport_${start || 'All'}_${end || 'All'}.xlsx`);
+        });
+
+        // Function to export a single invoice to Excel
+        const exportSingleInvoiceToExcel = (saleId) => {
+            const sale = state.sales.find(s => s.id === saleId);
+            if (!sale) {
+                showMessage('الفاتورة غير موجودة.');
+                return;
+            }
+
+            const invoiceDetails = [
+                {'البيان': 'رقم الفاتورة', 'القيمة': sale.id.substr(-6)},
+                {'البيان': 'التاريخ', 'القيمة': sale.date},
+                {'البيان': 'الزبون', 'القيمة': sale.customerName},
+                {'البيان': 'نوع البيع', 'القيمة': sale.saleType === 'retail' ? 'مفرق' : 'جملة'},
+                {'البيان': 'طريقة الدفع', 'القيمة': sale.paymentType === 'cash' ? 'نقدي' : 'دين'},
+                {'البيان': 'الخصم على الفاتورة', 'القيمة': formatCurrency(sale.discount)},
+                {'البيان': 'الإجمالي الفرعي', 'القيمة': formatCurrency(sale.subTotal)},
+                {'البيان': 'الإجمالي النهائي', 'القيمة': formatCurrency(sale.total)}
+            ];
+
+            const itemsData = sale.items.map(item => ({
+                'المنتج': `${item.name}${item.notes ? ' (' + item.notes + ')' : ''}`,
+                'الكمية (كغ)': item.quantity,
+                'السعر/كغ': item.selectedPrice,
+                'الإجمالي': item.quantity * item.selectedPrice,
+                'الكمية المرتجعة': item.returnedQuantity || 0
+            }));
+
+            // Add a row for Final Total at the end of itemsData
+            itemsData.push({
+                'المنتج': 'الإجمالي النهائي',
+                'الكمية (كغ)': '',
+                'السعر/كغ': '',
+                'الإجمالي': sale.total, // Final total
+                'الكمية المرتجعة': ''
+            });
+
+            // Add Customer Name and Invoice Date after Final Total
+            itemsData.push({
+                'المنتج': 'اسم الزبون',
+                'الكمية (كغ)': sale.customerName,
+                'السعر/كغ': '',
+                'الإجمالي': '',
+                'الكمية المرتجعة': ''
+            });
+            itemsData.push({
+                'المنتج': 'تاريخ الفاتورة',
+                'الكمية (كغ)': sale.date,
+                'السعر/كغ': '',
+                'الإجمالي': '',
+                'الكمية المرتجعة': ''
+            });
+
+            const wb = XLSX.utils.book_new();
+
+            // Add Invoice Summary Sheet
+            const wsSummary = XLSX.utils.json_to_sheet(invoiceDetails);
+            XLSX.utils.book_append_sheet(wb, wsSummary, "ملخص الفاتورة");
+
+            // Add Invoice Items Sheet
+            const wsItems = XLSX.utils.json_to_sheet(itemsData);
+            XLSX.utils.book_append_sheet(wb, wsItems, "تفاصيل الأصناف");
+
+            XLSX.writeFile(wb, `Invoice_${sale.id.substr(-6)}.xlsx`);
+        };
+
+
+        // Invoice Filter Listeners
+        ['invoiceFilterCustomer', 'invoiceFilterStartDate', 'invoiceFilterEndDate', 'invoiceFilterPayment'].forEach(id => {
+            document.getElementById(id).addEventListener('change', renderInvoices);
+        });
+
+        // Purchase Filter Listeners
+        ['purchaseFilterSupplier', 'purchaseFilterMaterial', 'purchaseFilterStartDate', 'purchaseFilterEndDate'].forEach(id => {
+            document.getElementById(id).addEventListener('change', renderPurchases);
+            document.getElementById(id).addEventListener('input', renderPurchases); // For text input
+        });
+
+
+        initializeApp();
+    });
+    </script>
+</body>
+</html>
